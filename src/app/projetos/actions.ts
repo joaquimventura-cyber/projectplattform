@@ -5,30 +5,30 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import {
+  comErro,
   type EstadoFormulario,
   esquemaNovoProjeto,
   esquemaTap,
   lerFormulario,
   paraData,
 } from "@/lib/projetos/esquemas";
-import { organizacaoAtual } from "@/lib/projetos/organizacao";
-
-// TODO(autenticação): verificar sessão e papel no projecto em cada acção (próxima entrega).
+import { projetoComPermissao, SemPermissao, utilizadorAtual } from "@/lib/auth/dal";
 
 export async function criarProjeto(_: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
   const r = esquemaNovoProjeto.safeParse(lerFormulario(formData));
-  if (!r.success) return { erros: z.flattenError(r.error).fieldErrors };
-  const org = await organizacaoAtual();
+  if (!r.success) return comErro(formData, { erros: z.flattenError(r.error).fieldErrors });
+  const u = await utilizadorAtual();
   const indicadores = await db.indicador.findMany();
 
   const projeto = await db.projeto.create({
     data: {
-      organizacaoId: org.id,
+      organizacaoId: u.organizacaoId,
       nome: r.data.nome,
       metodologia: r.data.metodologia,
       moedaProjeto: r.data.moedaProjeto,
       moedaReporte: r.data.moedaReporte,
-      calendarioId: org.calendarioPadraoId,
+      calendarioId: u.calendarioPadraoId,
+      membros: { create: { utilizadorId: u.id, papel: "GERENTE", recebeAlertas: true } },
       termoAbertura: { create: { inicioReferencia: paraData(r.data.inicioReferencia) } },
       metas: {
         create: indicadores.map((i) => ({
@@ -50,10 +50,15 @@ export async function guardarTap(
   formData: FormData,
 ): Promise<EstadoFormulario> {
   const r = esquemaTap.safeParse(lerFormulario(formData));
-  if (!r.success) return { erros: z.flattenError(r.error).fieldErrors };
-  const org = await organizacaoAtual();
-  const projeto = await db.projeto.findFirst({ where: { id: projetoId, organizacaoId: org.id } });
-  if (!projeto) return { mensagem: "Projecto não encontrado." };
+  if (!r.success) return comErro(formData, { erros: z.flattenError(r.error).fieldErrors });
+  let acesso;
+  try {
+    acesso = await projetoComPermissao(projetoId, "editar_projeto");
+  } catch (e) {
+    if (e instanceof SemPermissao) return comErro(formData, { mensagem: e.message });
+    throw e;
+  }
+  if (!acesso) return comErro(formData, { mensagem: "Projecto não encontrado." });
 
   const { nome, inicioReferencia, dataEntregaComprometida, ...texto } = r.data;
   const dados = {

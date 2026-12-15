@@ -11,11 +11,11 @@ Stack: **Next.js 16** (App Router, Server Actions), **TypeScript**, **Tailwind C
 Requisitos: Node 22+ e uma base PostgreSQL.
 
 ```bash
-cp .env.example .env        # ajuste DATABASE_URL
+cp .env.example .env        # ajuste DATABASE_URL e SESSION_SECRET
 npm install                 # também gera o cliente Prisma
 npm run db:migrate          # cria as tabelas
-npm run db:seed             # indicadores, moedas e organização demo
-npm run dev                 # http://localhost:3000
+npm run db:seed             # indicadores e moedas
+npm run dev                 # http://localhost:3000 → Criar organização
 ```
 
 | Comando | O que faz |
@@ -39,14 +39,21 @@ src/lib/calc/          motor de cálculo, sem dependências de BD
   fisicoFinanceiro.ts  distribuição mensal e curva S
   evm.ts               PV/EV/AC, CV, SV, CPI, SPI, EAC, VAC, validação, leitura
   indicadores.ts       situação OK / Atenção / Crítico
+src/lib/auth/          sessão (iron-session), palavras-passe (scrypt), permissões e acesso aos dados
+src/app/(conta)/       registo, entrar e sair
 src/app/projetos/      lista, criação e TAP
+src/proxy.ts           redirecciona para /entrar quem não tem sessão
 ```
 
 ## Estado
 
-Primeira entrega: esqueleto, base de dados, motor de cálculo testado e ecrãs de projectos e TAP.
-Ainda **sem autenticação**: todas as acções usam a organização demo. Não publicar na internet antes
-da entrega de login e permissões.
+Entregue: esqueleto, base de dados, motor de cálculo testado, login com organizações e
+permissões por papel, ecrãs de projectos e TAP.
 
-Próximas entregas do MVP: login e permissões, cronograma (tabela + Gantt), EAP e dicionário,
-custos e linha de base, controle EVM, painel com alertas por e-mail, dashboard, importação do Excel.
+Cada organização vê só os seus dados. Quem cria um projecto fica como gerente. Admin e PMO da
+organização vêem todos os projectos; os restantes só aqueles em que têm papel. Todas as acções no
+servidor verificam a sessão e o papel, não só o ecrã.
+
+Próximas entregas do MVP: convidar membros e atribuir papéis, cronograma (tabela + Gantt), EAP e
+dicionário, custos e linha de base, controle EVM, painel com alertas por e-mail, dashboard,
+importação do Excel.

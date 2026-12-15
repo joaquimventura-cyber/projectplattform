@@ -3,7 +3,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { db } from "@/lib/db";
 import { deData, METODOLOGIAS } from "@/lib/projetos/esquemas";
-import { organizacaoAtual } from "@/lib/projetos/organizacao";
+import { projetoComPermissao } from "@/lib/auth/dal";
+import { pode } from "@/lib/auth/permissoes";
 import { FormTap } from "./form-tap";
 
 export default function PaginaProjeto({ params }: { params: Promise<{ id: string }> }) {
@@ -20,12 +21,10 @@ async function Projeto({ params }: { params: Promise<{ id: string }> }) {
   await connection();
   const { id } = await params;
   if (!RE_UUID.test(id)) notFound();
-  const org = await organizacaoAtual();
-  const projeto = await db.projeto.findFirst({
-    where: { id, organizacaoId: org.id },
-    include: { termoAbertura: true },
-  });
-  if (!projeto) notFound();
+  const acesso = await projetoComPermissao(id, "ver_projeto");
+  if (!acesso) notFound();
+  const projeto = await db.projeto.findUniqueOrThrow({ where: { id }, include: { termoAbertura: true } });
+  const podeEditar = pode("editar_projeto", acesso.utilizador.papelOrg, acesso.papeis);
   const t = projeto.termoAbertura;
 
   return (
@@ -40,6 +39,7 @@ async function Projeto({ params }: { params: Promise<{ id: string }> }) {
         <h2 className="mb-6 text-lg font-semibold">01 · Termo de Abertura (TAP)</h2>
         <FormTap
           projetoId={projeto.id}
+          podeEditar={podeEditar}
           valores={{
             nome: projeto.nome,
             elaboradoPor: t?.elaboradoPor ?? null,

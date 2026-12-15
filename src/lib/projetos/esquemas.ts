@@ -61,7 +61,17 @@ export type EstadoFormulario = {
   erros?: Record<string, string[] | undefined>;
   mensagem?: string;
   ok?: boolean;
+  /** Valores enviados, para o formulário não perder o que foi escrito após um erro. */
+  valores?: Record<string, string>;
 };
+
+/** Estado de erro com os valores enviados (sem palavras-passe). */
+export function comErro(formData: FormData, estado: Omit<EstadoFormulario, "valores">): EstadoFormulario {
+  const valores = lerFormulario(formData);
+  delete valores.senha;
+  for (const k of Object.keys(valores)) if (k.startsWith("$ACTION")) delete valores[k];
+  return { ...estado, valores };
+}
 
 export function lerFormulario(formData: FormData): Record<string, string> {
   const o: Record<string, string> = {};
