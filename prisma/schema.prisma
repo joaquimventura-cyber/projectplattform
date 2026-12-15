@@ -1,0 +1,444 @@
+// Modelo de dados do MVP da Plataforma de Gestão de Projectos.
+// Referência: documento "Plataforma de Gestão de Projectos: requisitos e modelo de dados".
+// Valores monetários em Decimal(19,4), sempre na moeda do projecto.
+// Colunas calc_* são calculadas pelo motor em src/lib/calc e gravadas após cada alteração.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────── Organização e utilizadores ─────────────
+
+model Organizacao {
+  id                 String       @id @default(uuid()) @db.Uuid
+  nome               String
+  moedaPadrao        String       @default("USD") @map("moeda_padrao") @db.Char(3)
+  calendarioPadraoId String?      @map("calendario_padrao_id") @db.Uuid
+  criadoEm           DateTime     @default(now()) @map("criado_em")
+  atualizadoEm       DateTime     @updatedAt @map("atualizado_em")
+  utilizadores       Utilizador[]
+  projetos           Projeto[]
+  calendarios        Calendario[]
+
+  @@map("organizacao")
+}
+
+model Utilizador {
+  id            String          @id @default(uuid()) @db.Uuid
+  organizacaoId String          @map("organizacao_id") @db.Uuid
+  nome          String
+  email         String          @unique
+  senhaHash     String?         @map("senha_hash")
+  papelOrg      PapelOrg        @default(MEMBRO) @map("papel_org")
+  ativo         Boolean         @default(true)
+  criadoEm      DateTime        @default(now()) @map("criado_em")
+  atualizadoEm  DateTime        @updatedAt @map("atualizado_em")
+  organizacao   Organizacao     @relation(fields: [organizacaoId], references: [id])
+  membros       MembroProjeto[]
+
+  @@map("utilizador")
+}
+
+enum PapelOrg {
+  ADMIN
+  PMO
+  MEMBRO
+
+  @@map("papel_org")
+}
+
+model MembroProjeto {
+  id            String       @id @default(uuid()) @db.Uuid
+  projetoId     String       @map("projeto_id") @db.Uuid
+  utilizadorId  String       @map("utilizador_id") @db.Uuid
+  papel         PapelProjeto
+  recebeAlertas Boolean      @default(false) @map("recebe_alertas")
+  criadoEm      DateTime     @default(now()) @map("criado_em")
+  projeto       Projeto      @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  utilizador    Utilizador   @relation(fields: [utilizadorId], references: [id])
+
+  @@unique([projetoId, utilizadorId, papel])
+  @@map("membro_projeto")
+}
+
+enum PapelProjeto {
+  GERENTE
+  PATROCINADOR
+  PMO
+  EQUIPA
+  PRODUCT_OWNER
+  COMITE
+
+  @@map("papel_projeto")
+}
+
+// ───────────── Calendário e moedas ─────────────
+
+model Calendario {
+  id            String      @id @default(uuid()) @db.Uuid
+  organizacaoId String      @map("organizacao_id") @db.Uuid
+  nome          String
+  /// Dias úteis da semana, 0 = domingo … 6 = sábado. Por omissão seg–sex.
+  diasUteis     Int[]       @default([1, 2, 3, 4, 5]) @map("dias_uteis")
+  organizacao   Organizacao @relation(fields: [organizacaoId], references: [id])
+  feriados      Feriado[]
+  projetos      Projeto[]
+
+  @@map("calendario")
+}
+
+model Feriado {
+  id           String     @id @default(uuid()) @db.Uuid
+  calendarioId String     @map("calendario_id") @db.Uuid
+  data         DateTime   @db.Date
+  descricao    String?
+  calendario   Calendario @relation(fields: [calendarioId], references: [id], onDelete: Cascade)
+
+  @@unique([calendarioId, data])
+  @@map("feriado")
+}
+
+model Moeda {
+  codigoIso String       @id @map("codigo_iso") @db.Char(3)
+  nome      String
+  taxas     TaxaCambio[]
+
+  @@map("moeda")
+}
+
+model TaxaCambio {
+  id             String   @id @default(uuid()) @db.Uuid
+  moeda          String   @db.Char(3)
+  /// Unidades da moeda por 1 USD (igual à aba "00 Moedas").
+  unidadesPorUsd Decimal  @map("unidades_por_usd") @db.Decimal(19, 6)
+  dataRef        DateTime @map("data_ref") @db.Date
+  fonte          String?
+  moedaRef       Moeda    @relation(fields: [moeda], references: [codigoIso])
+
+  @@unique([moeda, dataRef])
+  @@map("taxa_cambio")
+}
+
+// ───────────── Projecto e TAP ─────────────
+
+enum Metodologia {
+  PREDITIVA
+  SCRUM
+  KANBAN
+  HIBRIDA
+
+  @@map("metodologia")
+}
+
+enum EstadoProjeto {
+  RASCUNHO
+  ATIVO
+  ENCERRADO
+  ARQUIVADO
+
+  @@map("estado_projeto")
+}
+
+model Projeto {
+  id             String          @id @default(uuid()) @db.Uuid
+  organizacaoId  String          @map("organizacao_id") @db.Uuid
+  nome           String
+  metodologia    Metodologia     @default(PREDITIVA)
+  moedaProjeto   String          @default("BRL") @map("moeda_projeto") @db.Char(3)
+  moedaReporte   String          @default("USD") @map("moeda_reporte") @db.Char(3)
+  calendarioId   String?         @map("calendario_id") @db.Uuid
+  estado         EstadoProjeto   @default(RASCUNHO)
+  /// Data de referência para indicadores; nula = hoje.
+  dataReferencia DateTime?       @map("data_referencia") @db.Date
+  criadoEm       DateTime        @default(now()) @map("criado_em")
+  atualizadoEm   DateTime        @updatedAt @map("atualizado_em")
+  organizacao    Organizacao     @relation(fields: [organizacaoId], references: [id])
+  calendario     Calendario?     @relation(fields: [calendarioId], references: [id])
+  termoAbertura  TermoAbertura?
+  membros        MembroProjeto[]
+  atividades     Atividade[]
+  linhasCusto    LinhaCusto[]
+  linhasBase     LinhaBase[]
+  medicoesEvm    MedicaoEvm[]
+  metas          MetaIndicador[]
+  alertas        AlertaEnviado[]
+  importacoes    Importacao[]
+
+  @@index([organizacaoId])
+  @@map("projeto")
+}
+
+model TermoAbertura {
+  id                      String    @id @default(uuid()) @db.Uuid
+  projetoId               String    @unique @map("projeto_id") @db.Uuid
+  elaboradoPor            String?   @map("elaborado_por")
+  organizacaoContexto     String?   @map("organizacao_contexto")
+  problema                String?
+  objetivo                String?
+  beneficio               String?
+  escopoIncluido          String?   @map("escopo_incluido")
+  exclusoes               String?
+  stakeholders            String?
+  patrocinador            String?
+  gerente                 String?
+  premissas               String?
+  restricoes              String?
+  criteriosSucesso        String?   @map("criterios_sucesso")
+  horizonteMeses          Int?      @map("horizonte_meses")
+  inicioReferencia        DateTime? @map("inicio_referencia") @db.Date
+  dataEntregaComprometida DateTime? @map("data_entrega_comprometida") @db.Date
+  aprovadoPor             String?   @map("aprovado_por")
+  aprovadoEm              DateTime? @map("aprovado_em")
+  atualizadoEm            DateTime  @updatedAt @map("atualizado_em")
+  projeto                 Projeto   @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+
+  @@map("termo_abertura")
+}
+
+// ───────────── Cronograma e EAP ─────────────
+
+enum TipoAtividade {
+  RESUMO
+  ATIVIDADE
+  MARCO
+
+  @@map("tipo_atividade")
+}
+
+model Atividade {
+  id               String               @id @default(uuid()) @db.Uuid
+  projetoId        String               @map("projeto_id") @db.Uuid
+  /// "Id" visível do Excel (1, 2, 3…), usado nas predecessoras.
+  idExibicao       Int                  @map("id_exibicao")
+  edt              String
+  nome             String
+  paiId            String?              @map("pai_id") @db.Uuid
+  ordem            Int
+  duracaoDias      Int?                 @map("duracao_dias")
+  inicioMinimo     DateTime?            @map("inicio_minimo") @db.Date
+  terminoInformado DateTime?            @map("termino_informado") @db.Date
+  marco            Boolean              @default(false)
+  pctConcluido     Decimal              @default(0) @map("pct_concluido") @db.Decimal(5, 2)
+  /// Só em atividades-folha. Resumos agregam as filhas.
+  custoInformado   Decimal?             @map("custo_informado") @db.Decimal(19, 4)
+  recursos         String?
+  calcInicio       DateTime?            @map("calc_inicio") @db.Date
+  calcTermino      DateTime?            @map("calc_termino") @db.Date
+  calcDuracao      Int?                 @map("calc_duracao")
+  calcCusto        Decimal?             @map("calc_custo") @db.Decimal(19, 4)
+  calcTipo         TipoAtividade?       @map("calc_tipo")
+  calcFolga        Int?                 @map("calc_folga")
+  criadoEm         DateTime             @default(now()) @map("criado_em")
+  atualizadoEm     DateTime             @updatedAt @map("atualizado_em")
+  projeto          Projeto              @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  pai              Atividade?           @relation("Hierarquia", fields: [paiId], references: [id])
+  filhas           Atividade[]          @relation("Hierarquia")
+  predecessoras    Dependencia[]        @relation("Sucessora")
+  sucessoras       Dependencia[]        @relation("Predecessora")
+  dicionario       DicionarioEap?
+  linhasCusto      LinhaCusto[]
+  itensLinhaBase   LinhaBaseItem[]
+  distribuicoes    DistribuicaoMensal[]
+
+  @@unique([projetoId, idExibicao])
+  @@unique([projetoId, edt])
+  @@map("atividade")
+}
+
+enum TipoDependencia {
+  TI
+  II
+  TT
+  IT
+
+  @@map("tipo_dependencia")
+}
+
+model Dependencia {
+  id             String          @id @default(uuid()) @db.Uuid
+  predecessoraId String          @map("predecessora_id") @db.Uuid
+  sucessoraId    String          @map("sucessora_id") @db.Uuid
+  tipo           TipoDependencia @default(TI)
+  defasagemDias  Int             @default(0) @map("defasagem_dias")
+  predecessora   Atividade       @relation("Predecessora", fields: [predecessoraId], references: [id], onDelete: Cascade)
+  sucessora      Atividade       @relation("Sucessora", fields: [sucessoraId], references: [id], onDelete: Cascade)
+
+  @@unique([predecessoraId, sucessoraId])
+  @@map("dependencia")
+}
+
+model DicionarioEap {
+  id                  String    @id @default(uuid()) @db.Uuid
+  atividadeId         String    @unique @map("atividade_id") @db.Uuid
+  descricao           String?
+  entregavel          String?
+  criterioAceitacao   String?   @map("criterio_aceitacao")
+  responsavel         String?
+  dependencias        String?
+  premissasRestricoes String?   @map("premissas_restricoes")
+  evidencia           String?
+  estado              String?
+  atividade           Atividade @relation(fields: [atividadeId], references: [id], onDelete: Cascade)
+
+  @@map("dicionario_eap")
+}
+
+// ───────────── Custos e linha de base ─────────────
+
+model LinhaCusto {
+  id          String     @id @default(uuid()) @db.Uuid
+  projetoId   String     @map("projeto_id") @db.Uuid
+  atividadeId String?    @map("atividade_id") @db.Uuid
+  categoria   String?
+  tecnica     String?
+  custoBase   Decimal    @map("custo_base") @db.Decimal(19, 4)
+  reservaPct  Decimal    @default(0) @map("reserva_pct") @db.Decimal(5, 2)
+  premissa    String?
+  risco       String?
+  projeto     Projeto    @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  atividade   Atividade? @relation(fields: [atividadeId], references: [id], onDelete: SetNull)
+
+  @@map("linha_custo")
+}
+
+model LinhaBase {
+  id           String               @id @default(uuid()) @db.Uuid
+  projetoId    String               @map("projeto_id") @db.Uuid
+  versao       Int
+  motivo       String?
+  aprovadoPor  String?              @map("aprovado_por")
+  aprovadoEm   DateTime?            @map("aprovado_em")
+  ativa        Boolean              @default(false)
+  criadoEm     DateTime             @default(now()) @map("criado_em")
+  projeto      Projeto              @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  itens        LinhaBaseItem[]
+  distribuicao DistribuicaoMensal[]
+
+  @@unique([projetoId, versao])
+  @@map("linha_base")
+}
+
+model LinhaBaseItem {
+  id          String    @id @default(uuid()) @db.Uuid
+  linhaBaseId String    @map("linha_base_id") @db.Uuid
+  atividadeId String    @map("atividade_id") @db.Uuid
+  inicio      DateTime? @db.Date
+  termino     DateTime? @db.Date
+  custo       Decimal?  @db.Decimal(19, 4)
+  pesoFisico  Decimal?  @map("peso_fisico") @db.Decimal(9, 6)
+  linhaBase   LinhaBase @relation(fields: [linhaBaseId], references: [id], onDelete: Cascade)
+  atividade   Atividade @relation(fields: [atividadeId], references: [id], onDelete: Cascade)
+
+  @@unique([linhaBaseId, atividadeId])
+  @@map("linha_base_item")
+}
+
+model DistribuicaoMensal {
+  id          String    @id @default(uuid()) @db.Uuid
+  linhaBaseId String    @map("linha_base_id") @db.Uuid
+  atividadeId String    @map("atividade_id") @db.Uuid
+  /// Primeiro dia do mês.
+  mes         DateTime  @db.Date
+  fisicoPct   Decimal   @map("fisico_pct") @db.Decimal(9, 6)
+  financeiro  Decimal   @db.Decimal(19, 4)
+  linhaBase   LinhaBase @relation(fields: [linhaBaseId], references: [id], onDelete: Cascade)
+  atividade   Atividade @relation(fields: [atividadeId], references: [id], onDelete: Cascade)
+
+  @@unique([linhaBaseId, atividadeId, mes])
+  @@map("distribuicao_mensal")
+}
+
+// ───────────── Controle EVM, metas e alertas ─────────────
+
+enum MetodoEv {
+  AVANCO
+  EV_INFORMADO
+
+  @@map("metodo_ev")
+}
+
+model MedicaoEvm {
+  id                String    @id @default(uuid()) @db.Uuid
+  projetoId         String    @map("projeto_id") @db.Uuid
+  /// Mês de controlo, 1 = primeiro mês do projecto.
+  periodo           Int
+  metodo            MetodoEv  @default(AVANCO)
+  acAcumulado       Decimal?  @map("ac_acumulado") @db.Decimal(19, 4)
+  evInformado       Decimal?  @map("ev_informado") @db.Decimal(19, 4)
+  avancoValidadoPct Decimal?  @map("avanco_validado_pct") @db.Decimal(7, 4)
+  acaoManual        String?   @map("acao_manual")
+  dataMedicao       DateTime? @map("data_medicao") @db.Date
+  criadoEm          DateTime  @default(now()) @map("criado_em")
+  atualizadoEm      DateTime  @updatedAt @map("atualizado_em")
+  projeto           Projeto   @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+
+  @@unique([projetoId, periodo])
+  @@map("medicao_evm")
+}
+
+enum SentidoIndicador {
+  MAIOR_MELHOR
+  MENOR_MELHOR
+
+  @@map("sentido_indicador")
+}
+
+model Indicador {
+  codigo       String           @id
+  nome         String
+  /// Letras P, S, K, H das metodologias a que se aplica.
+  metodologias String
+  sentido      SentidoIndicador
+  metaPadrao   Decimal?         @map("meta_padrao") @db.Decimal(19, 4)
+  limitePadrao Decimal?         @map("limite_padrao") @db.Decimal(19, 4)
+  alertaPadrao Boolean          @default(false) @map("alerta_padrao")
+  descricao    String?
+  metas        MetaIndicador[]
+
+  @@map("indicador")
+}
+
+model MetaIndicador {
+  id              String    @id @default(uuid()) @db.Uuid
+  projetoId       String    @map("projeto_id") @db.Uuid
+  indicadorCodigo String    @map("indicador_codigo")
+  meta            Decimal?  @db.Decimal(19, 4)
+  limiteCritico   Decimal?  @map("limite_critico") @db.Decimal(19, 4)
+  alertaEmail     Boolean   @default(false) @map("alerta_email")
+  projeto         Projeto   @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  indicador       Indicador @relation(fields: [indicadorCodigo], references: [codigo])
+
+  @@unique([projetoId, indicadorCodigo])
+  @@map("meta_indicador")
+}
+
+model AlertaEnviado {
+  id              String   @id @default(uuid()) @db.Uuid
+  projetoId       String   @map("projeto_id") @db.Uuid
+  indicadorCodigo String   @map("indicador_codigo")
+  data            DateTime @db.Date
+  valor           Decimal? @db.Decimal(19, 4)
+  situacao        String
+  destinatarios   String
+  projeto         Projeto  @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+
+  @@unique([projetoId, indicadorCodigo, data])
+  @@map("alerta_enviado")
+}
+
+model Importacao {
+  id          String   @id @default(uuid()) @db.Uuid
+  projetoId   String?  @map("projeto_id") @db.Uuid
+  ficheiro    String
+  estado      String
+  erros       Json?
+  importadoEm DateTime @default(now()) @map("importado_em")
+  projeto     Projeto? @relation(fields: [projetoId], references: [id], onDelete: SetNull)
+
+  @@map("importacao")
+}
