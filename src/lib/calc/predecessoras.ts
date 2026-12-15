@@ -1,8 +1,8 @@
 import type { DependenciaEntrada, TipoDependencia } from "./cronograma";
 
 const SINONIMOS: Record<string, TipoDependencia> = {
-  TI: "TI", FS: "TI", FI: "TI",
-  II: "II", SS: "II",
+  TI: "TI", FS: "TI", FI: "TI", FC: "TI",
+  II: "II", SS: "II", CC: "II",
   TT: "TT", FF: "TT",
   IT: "IT", SF: "IT",
 };
