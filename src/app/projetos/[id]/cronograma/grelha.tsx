@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import {
   adicionarNoFim,
   adicionarSubtarefa,
@@ -10,7 +10,7 @@ import {
   recuarNivel,
 } from "@/lib/cronograma/edicao";
 import type { Calculado, Coluna, ErroLinha, LinhaCronograma } from "@/lib/cronograma/tipos";
-import { guardar } from "./actions";
+import { guardar, importarExcel } from "./actions";
 import { GerirColunas } from "./colunas";
 
 type Linha = Omit<LinhaCronograma, "id"> & { id?: string };
@@ -60,12 +60,16 @@ export function Grelha({
   const [avisos, setAvisos] = useState<ErroLinha[]>([]);
   const [mensagem, setMensagem] = useState<{ ok: boolean; texto: string } | null>(null);
   const [aGuardar, iniciar] = useTransition();
+  const [aImportar, iniciarImportacao] = useTransition();
+  const [importado, setImportado] = useState(false);
+  const ficheiro = useRef<HTMLInputElement>(null);
 
   // Quando o servidor devolve dados novos (depois de guardar), substitui o estado local.
   if (versao !== versaoVista) {
     setVersaoVista(versao);
     setLinhas(linhasServidor.map(semCalc));
     setSujo(false);
+    setImportado(false);
   }
 
   const calcPorId = new Map(linhasServidor.map((l) => [l.idExibicao, l.calc]));
@@ -84,13 +88,44 @@ export function Grelha({
   const mudarExtra = (i: number, colunaId: string, valor: string) =>
     alterar(linhas.map((l, j) => (j === i ? { ...l, extras: { ...l.extras, [colunaId]: valor } } : l)));
 
+  function importar(f: File) {
+    const dados = new FormData();
+    dados.set("ficheiro", f);
+    iniciarImportacao(async () => {
+      const r = await importarExcel(projetoId, dados);
+      if (ficheiro.current) ficheiro.current.value = "";
+      setErros([]);
+      if (!r.ok) {
+        setAvisos([]);
+        setMensagem({ ok: false, texto: r.mensagem });
+        return;
+      }
+      setLinhas(r.linhas);
+      setSujo(true);
+      setImportado(true);
+      setAvisos(r.avisos.map((mensagem) => ({ idExibicao: null, mensagem })));
+      setMensagem({ ok: true, texto: r.mensagem });
+    });
+  }
+
+  function cancelarImportacao() {
+    setLinhas(linhasServidor.map(semCalc));
+    setSujo(false);
+    setImportado(false);
+    setAvisos([]);
+    setMensagem(null);
+  }
+
   function gravar() {
     iniciar(async () => {
       const r = await guardar(projetoId, { linhas });
       setErros(r.erros);
       setAvisos(r.avisos);
       setMensagem(r.mensagem ? { ok: r.ok, texto: r.mensagem } : null);
-      if (r.ok) setSujo(false);
+      if (r.ok) {
+        setSujo(false);
+        setImportado(false);
+      }
     });
   }
 
@@ -104,9 +139,20 @@ export function Grelha({
             className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">
             + Linha
           </button>
+          <label className={`cursor-pointer rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800 ${aImportar ? "opacity-50" : ""}`}>
+            {aImportar ? "A ler o Excel…" : "Importar Excel"}
+            <input ref={ficheiro} type="file" accept=".xlsx,.xlsm" className="sr-only" disabled={aImportar}
+              aria-label="Importar cronograma do Excel"
+              onChange={(e) => e.target.files?.[0] && importar(e.target.files[0])} />
+          </label>
           <GerirColunas projetoId={projetoId} colunas={colunas} sujo={sujo} />
           <span className="flex-1" />
-          {sujo && <span className="text-sm text-amber-700">Alterações por guardar</span>}
+          {importado && (
+            <button type="button" onClick={cancelarImportacao} className="text-sm text-zinc-600 underline hover:text-zinc-900 dark:text-zinc-400">
+              Cancelar importação
+            </button>
+          )}
+          {sujo && <span className="text-sm text-amber-700">{importado ? "Importação por guardar" : "Alterações por guardar"}</span>}
           <button type="button" onClick={gravar} disabled={aGuardar || !sujo}
             className="rounded-md bg-blue-700 px-4 py-1.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50">
             {aGuardar ? "A calcular…" : "Guardar e calcular"}
@@ -225,6 +271,7 @@ export function Grelha({
       </div>
       <p className="text-xs text-zinc-500">
         As colunas a cinzento são calculadas ao guardar. Linhas com folga 0 estão no caminho crítico. Uma tarefa com subtarefas é um resumo.
+        “Importar Excel” lê a folha “02 Cronograma” do template (Id, EDT, Nome da tarefa, Duração, datas, Predecessoras, Recursos, Marco, % concluída e o custo informado da coluna BS); outras colunas que acrescentar na folha passam a colunas personalizadas.
       </p>
     </div>
   );

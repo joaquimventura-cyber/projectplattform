@@ -5,7 +5,9 @@ import { z } from "zod";
 import { projetoComPermissao, SemPermissao } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
 import { guardarCronograma } from "@/lib/cronograma/servico";
-import { type ErroLinha, esquemaColuna, esquemaGuardar } from "@/lib/cronograma/tipos";
+import readXlsxFile from "read-excel-file/node";
+import { escolherFolha, type Folha, lerFolhaCronograma } from "@/lib/cronograma/excel";
+import { type ErroLinha, esquemaColuna, esquemaGuardar, type LinhaCronograma } from "@/lib/cronograma/tipos";
 
 export type ResultadoGuardar = { ok: boolean; mensagem?: string; erros: ErroLinha[]; avisos: ErroLinha[] };
 export type ResultadoColuna = { ok: boolean; mensagem?: string; id?: string };
@@ -101,4 +103,59 @@ export async function apagarColuna(projetoId: string, colunaId: string): Promise
   ]);
   caminhos(projetoId);
   return { ok: true };
+}
+
+export type ResultadoImportar =
+  | { ok: true; mensagem: string; linhas: LinhaImportadaComColunas[]; avisos: string[] }
+  | { ok: false; mensagem: string };
+type LinhaImportadaComColunas = Omit<LinhaCronograma, "id">;
+
+const TAMANHO_MAXIMO = 8 * 1024 * 1024;
+
+/**
+ * Lê um ficheiro Excel com a estrutura do template (folha "02 Cronograma") e devolve as
+ * linhas para o ecrã rever antes de guardar. Cria as colunas personalizadas que faltem.
+ */
+export async function importarExcel(projetoId: string, formData: FormData): Promise<ResultadoImportar> {
+  const negado = await exigirEdicao(projetoId);
+  if (negado) return { ok: false, mensagem: negado };
+  const ficheiro = formData.get("ficheiro");
+  if (!(ficheiro instanceof File) || ficheiro.size === 0) return { ok: false, mensagem: "Escolha um ficheiro Excel (.xlsx)." };
+  if (ficheiro.size > TAMANHO_MAXIMO) return { ok: false, mensagem: "O ficheiro tem mais de 8 MB." };
+  if (!/\.(xlsx|xlsm)$/i.test(ficheiro.name)) return { ok: false, mensagem: "Use um ficheiro .xlsx ou .xlsm (o formato antigo .xls não é suportado)." };
+
+  let folhas: Folha[];
+  try {
+    folhas = (await readXlsxFile(Buffer.from(await ficheiro.arrayBuffer()))) as Folha[];
+  } catch {
+    return { ok: false, mensagem: "Não foi possível ler o ficheiro. Confirme que é um Excel válido (.xlsx)." };
+  }
+  const folha = escolherFolha(folhas);
+  if (!folha) return { ok: false, mensagem: "Não encontrei a folha do cronograma (com as colunas \"EDT\" e \"Nome da tarefa\")." };
+  const r = lerFolhaCronograma(folha);
+  if (!r.ok) return { ok: false, mensagem: r.erro };
+
+  // Colunas personalizadas: reutiliza as que já existem com o mesmo nome, cria as restantes.
+  const existentes = await db.colunaCronograma.findMany({ where: { projetoId }, orderBy: { ordem: "asc" } });
+  const porNome = new Map(existentes.map((c) => [c.nome.toLowerCase(), c.id]));
+  let ordem = (existentes.at(-1)?.ordem ?? -1) + 1;
+  const novas = r.colunas.filter((c) => !porNome.has(c.nome.toLowerCase())).slice(0, Math.max(0, 30 - existentes.length));
+  for (const c of novas) {
+    const criada = await db.colunaCronograma.create({ data: { projetoId, nome: c.nome, tipo: c.tipo, ordem: ordem++ } });
+    porNome.set(c.nome.toLowerCase(), criada.id);
+  }
+  if (novas.length) caminhos(projetoId);
+
+  const linhas = r.linhas.map((l) => ({
+    ...l,
+    extras: Object.fromEntries(
+      Object.entries(l.extras)
+        .map(([nome, v]) => [porNome.get(nome.toLowerCase()), v.slice(0, 500)] as const)
+        .filter((par): par is readonly [string, string] => !!par[0]),
+    ),
+  }));
+  const partes = [`${linhas.length} tarefas lidas da folha "${r.folha}".`];
+  if (novas.length) partes.push(`Colunas criadas: ${novas.map((c) => c.nome).join(", ")}.`);
+  partes.push("Reveja e carregue em “Guardar e calcular” para substituir o cronograma actual.");
+  return { ok: true, mensagem: partes.join(" "), linhas, avisos: r.avisos };
 }
