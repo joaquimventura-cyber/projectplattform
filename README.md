@@ -48,12 +48,15 @@ src/proxy.ts           redirecciona para /entrar quem não tem sessão
 ## Estado
 
 Entregue: esqueleto, base de dados, motor de cálculo testado, login com organizações e
-permissões por papel, ecrãs de projectos e TAP.
+permissões por papel, convites e membros dos projectos, ecrãs de projectos e TAP.
 
 Cada organização vê só os seus dados. Quem cria um projecto fica como gerente. Admin e PMO da
 organização vêem todos os projectos; os restantes só aqueles em que têm papel. Todas as acções no
 servidor verificam a sessão e o papel, não só o ecrã.
 
-Próximas entregas do MVP: convidar membros e atribuir papéis, cronograma (tabela + Gantt), EAP e
+O administrador convida pessoas em **Organização** (o link do convite é copiado e enviado à mão até
+existir envio de e-mails) e o gerente junta-as aos projectos com um papel.
+
+Próximas entregas do MVP: cronograma (tabela + Gantt), EAP e
 dicionário, custos e linha de base, controle EVM, painel com alertas por e-mail, dashboard,
 importação do Excel.

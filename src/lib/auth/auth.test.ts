@@ -48,3 +48,32 @@ describe("pode", () => {
     expect(veTodosOsProjetos("MEMBRO")).toBe(false);
   });
 });
+
+describe("convites", () => {
+  it("gera tokens únicos e guarda só o hash", async () => {
+    const { novoToken, hashToken } = await import("./convites");
+    const a = novoToken();
+    const b = novoToken();
+    expect(a.token).not.toBe(b.token);
+    expect(a.hash).toBe(hashToken(a.token));
+    expect(a.hash).not.toContain(a.token);
+    expect(a.token.length).toBeGreaterThanOrEqual(40);
+  });
+
+  it("calcula o estado do convite", async () => {
+    const { estadoConvite } = await import("./convites");
+    const agora = new Date("2027-01-10T12:00:00Z");
+    const base = { aceiteEm: null, revogadoEm: null, expiraEm: new Date("2027-01-11T00:00:00Z") };
+    expect(estadoConvite(base, agora)).toBe("pendente");
+    expect(estadoConvite({ ...base, expiraEm: new Date("2027-01-10T00:00:00Z") }, agora)).toBe("expirado");
+    expect(estadoConvite({ ...base, revogadoEm: agora }, agora)).toBe("revogado");
+    expect(estadoConvite({ ...base, aceiteEm: agora }, agora)).toBe("aceite");
+  });
+
+  it("só o administrador gere a organização", async () => {
+    const { podeGerirOrganizacao } = await import("./permissoes");
+    expect(podeGerirOrganizacao("ADMIN")).toBe(true);
+    expect(podeGerirOrganizacao("PMO")).toBe(false);
+    expect(podeGerirOrganizacao("MEMBRO")).toBe(false);
+  });
+});
