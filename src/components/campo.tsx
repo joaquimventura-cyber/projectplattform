@@ -2,7 +2,7 @@ type Props = {
   nome: string;
   rotulo: string;
   erros?: string[];
-  tipo?: "text" | "date" | "number" | "textarea";
+  tipo?: "text" | "date" | "number" | "textarea" | "email" | "password";
   valor?: string | number | null;
   ajuda?: string;
   obrigatorio?: boolean;
@@ -21,7 +21,8 @@ export function Campo({ nome, rotulo, erros, tipo = "text", valor, ajuda, obriga
       {tipo === "textarea" ? (
         <textarea id={nome} name={nome} rows={3} defaultValue={valor ?? ""} className={classe} aria-describedby={idErro} />
       ) : (
-        <input id={nome} name={nome} type={tipo} defaultValue={valor ?? ""} required={obrigatorio} className={classe} aria-describedby={idErro} />
+        <input id={nome} name={nome} type={tipo} defaultValue={tipo === "password" ? undefined : (valor ?? "")}
+          autoComplete={tipo === "password" ? "current-password" : tipo === "email" ? "email" : undefined} required={obrigatorio} className={classe} aria-describedby={idErro} />
       )}
       {ajuda && <p className="text-xs text-zinc-500">{ajuda}</p>}
       {erros?.map((e) => (
@@ -33,14 +34,22 @@ export function Campo({ nome, rotulo, erros, tipo = "text", valor, ajuda, obriga
   );
 }
 
-export function Botao({ children, pendente }: { children: React.ReactNode; pendente?: boolean }) {
+export function Botao({
+  children,
+  pendente,
+  textoPendente = "A guardar…",
+}: {
+  children: React.ReactNode;
+  pendente?: boolean;
+  textoPendente?: string;
+}) {
   return (
     <button
       type="submit"
       disabled={pendente}
       className="rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
     >
-      {pendente ? "A guardar…" : children}
+      {pendente ? textoPendente : children}
     </button>
   );
 }

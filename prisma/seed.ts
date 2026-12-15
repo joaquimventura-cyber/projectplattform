@@ -22,13 +22,7 @@ async function main() {
       create: { moeda: m.codigo, dataRef, unidadesPorUsd: m.porUsd, fonte: "Template Excel (indicativa)" },
     });
   }
-  // Organização de demonstração até existir registo e login.
-  const org = await db.organizacao.findFirst() ?? await db.organizacao.create({ data: { nome: "Organização demo" } });
-  if (!(await db.calendario.findFirst({ where: { organizacaoId: org.id } }))) {
-    const cal = await db.calendario.create({ data: { organizacaoId: org.id, nome: "Segunda a sexta" } });
-    await db.organizacao.update({ where: { id: org.id }, data: { calendarioPadraoId: cal.id } });
-  }
-  console.log(`Seed concluído: ${INDICADORES.length} indicadores, ${MOEDAS.length} moedas, organização "${org.nome}".`);
+  console.log(`Seed concluído: ${INDICADORES.length} indicadores e ${MOEDAS.length} moedas.`);
 }
 
 main().finally(() => db.$disconnect());

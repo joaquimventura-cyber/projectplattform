@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import { MenuUtilizador } from "@/components/menu-utilizador";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,6 +17,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <nav className="mx-auto flex max-w-5xl items-center gap-6 px-6 py-3 text-sm">
             <Link href="/projetos" className="font-semibold">Gestão de Projectos</Link>
             <Link href="/projetos" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400">Projectos</Link>
+            <Suspense fallback={null}>
+              <MenuUtilizador />
+            </Suspense>
           </nav>
         </header>
         <main className="mx-auto max-w-5xl px-6 py-8">{children}</main>

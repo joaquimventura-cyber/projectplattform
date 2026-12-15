@@ -3,7 +3,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { db } from "@/lib/db";
 import { METODOLOGIAS } from "@/lib/projetos/esquemas";
-import { organizacaoAtual } from "@/lib/projetos/organizacao";
+import { utilizadorAtual } from "@/lib/auth/dal";
+import { veTodosOsProjetos } from "@/lib/auth/permissoes";
 
 export default function PaginaProjetos() {
   return (
@@ -23,9 +24,13 @@ export default function PaginaProjetos() {
 
 async function ListaProjetos() {
   await connection();
-  const org = await organizacaoAtual();
+  const u = await utilizadorAtual();
   const projetos = await db.projeto.findMany({
-    where: { organizacaoId: org.id, estado: { not: "ARQUIVADO" } },
+    where: {
+      organizacaoId: u.organizacaoId,
+      estado: { not: "ARQUIVADO" },
+      ...(veTodosOsProjetos(u.papelOrg) ? {} : { membros: { some: { utilizadorId: u.id } } }),
+    },
     include: { termoAbertura: { select: { gerente: true, inicioReferencia: true } } },
     orderBy: { atualizadoEm: "desc" },
   });

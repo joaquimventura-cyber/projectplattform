@@ -42,7 +42,15 @@ const SECCOES: { titulo: string; campos: [string, string, ("text" | "textarea" |
   },
 ];
 
-export function FormTap({ projetoId, valores }: { projetoId: string; valores: ValoresTap }) {
+export function FormTap({
+  projetoId,
+  valores,
+  podeEditar,
+}: {
+  projetoId: string;
+  valores: ValoresTap;
+  podeEditar: boolean;
+}) {
   const [estado, acao, pendente] = useActionState<EstadoFormulario, FormData>(
     guardarTap.bind(null, projetoId),
     {},
@@ -50,7 +58,7 @@ export function FormTap({ projetoId, valores }: { projetoId: string; valores: Va
   return (
     <form action={acao} className="space-y-8">
       {SECCOES.map((s) => (
-        <fieldset key={s.titulo} className="space-y-4">
+        <fieldset key={s.titulo} disabled={!podeEditar} className="space-y-4">
           <legend className="mb-2 text-base font-semibold">{s.titulo}</legend>
           {s.campos.map(([nome, rotulo, tipo]) => (
             <Campo
@@ -58,7 +66,7 @@ export function FormTap({ projetoId, valores }: { projetoId: string; valores: Va
               nome={nome}
               rotulo={rotulo}
               tipo={tipo}
-              valor={valores[nome]}
+              valor={estado.valores?.[nome] ?? valores[nome]}
               erros={estado.erros?.[nome]}
               obrigatorio={nome === "nome"}
             />
@@ -66,7 +74,11 @@ export function FormTap({ projetoId, valores }: { projetoId: string; valores: Va
         </fieldset>
       ))}
       <div className="flex items-center gap-4">
-        <Botao pendente={pendente}>Guardar TAP</Botao>
+        {podeEditar ? (
+          <Botao pendente={pendente}>Guardar TAP</Botao>
+        ) : (
+          <p className="text-sm text-zinc-500">Só o gerente, o PMO ou o administrador podem editar o TAP.</p>
+        )}
         {estado.mensagem && (
           <p role="status" className={`text-sm ${estado.ok ? "text-green-700" : "text-red-600"}`}>
             {estado.mensagem}
