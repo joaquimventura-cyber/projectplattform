@@ -6,6 +6,7 @@ import { deData, METODOLOGIAS } from "@/lib/projetos/esquemas";
 import { projetoComPermissao } from "@/lib/auth/dal";
 import { pode } from "@/lib/auth/permissoes";
 import { FormTap } from "./form-tap";
+import { Membros } from "./membros";
 
 export default function PaginaProjeto({ params }: { params: Promise<{ id: string }> }) {
   return (
@@ -23,9 +24,25 @@ async function Projeto({ params }: { params: Promise<{ id: string }> }) {
   if (!RE_UUID.test(id)) notFound();
   const acesso = await projetoComPermissao(id, "ver_projeto");
   if (!acesso) notFound();
-  const projeto = await db.projeto.findUniqueOrThrow({ where: { id }, include: { termoAbertura: true } });
+  const projeto = await db.projeto.findUniqueOrThrow({
+    where: { id },
+    include: {
+      termoAbertura: true,
+      membros: {
+        include: { utilizador: { select: { nome: true, email: true } } },
+        orderBy: [{ papel: "asc" }, { criadoEm: "asc" }],
+      },
+    },
+  });
   const podeEditar = pode("editar_projeto", acesso.utilizador.papelOrg, acesso.papeis);
   const t = projeto.termoAbertura;
+  const pessoas = podeEditar
+    ? await db.utilizador.findMany({
+        where: { organizacaoId: acesso.utilizador.organizacaoId, ativo: true },
+        select: { id: true, nome: true },
+        orderBy: { nome: "asc" },
+      })
+    : [];
 
   return (
     <div className="space-y-8">
@@ -60,6 +77,10 @@ async function Projeto({ params }: { params: Promise<{ id: string }> }) {
             dataEntregaComprometida: deData(t?.dataEntregaComprometida),
           }}
         />
+      </section>
+      <section className="rounded-lg border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
+        <h2 className="mb-4 text-lg font-semibold">Membros do projecto</h2>
+        <Membros projetoId={projeto.id} membros={projeto.membros} pessoas={pessoas} podeEditar={podeEditar} />
       </section>
     </div>
   );

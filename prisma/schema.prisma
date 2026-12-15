@@ -24,24 +24,45 @@ model Organizacao {
   utilizadores       Utilizador[]
   projetos           Projeto[]
   calendarios        Calendario[]
+  convites           Convite[]
 
   @@map("organizacao")
 }
 
 model Utilizador {
-  id            String          @id @default(uuid()) @db.Uuid
-  organizacaoId String          @map("organizacao_id") @db.Uuid
-  nome          String
-  email         String          @unique
-  senhaHash     String?         @map("senha_hash")
-  papelOrg      PapelOrg        @default(MEMBRO) @map("papel_org")
-  ativo         Boolean         @default(true)
-  criadoEm      DateTime        @default(now()) @map("criado_em")
-  atualizadoEm  DateTime        @updatedAt @map("atualizado_em")
-  organizacao   Organizacao     @relation(fields: [organizacaoId], references: [id])
-  membros       MembroProjeto[]
+  id             String          @id @default(uuid()) @db.Uuid
+  organizacaoId  String          @map("organizacao_id") @db.Uuid
+  nome           String
+  email          String          @unique
+  senhaHash      String?         @map("senha_hash")
+  papelOrg       PapelOrg        @default(MEMBRO) @map("papel_org")
+  ativo          Boolean         @default(true)
+  criadoEm       DateTime        @default(now()) @map("criado_em")
+  atualizadoEm   DateTime        @updatedAt @map("atualizado_em")
+  organizacao    Organizacao     @relation(fields: [organizacaoId], references: [id])
+  membros        MembroProjeto[]
+  convitesFeitos Convite[]
 
   @@map("utilizador")
+}
+
+/// Convite para entrar numa organização. Só o hash do token fica guardado.
+model Convite {
+  id            String      @id @default(uuid()) @db.Uuid
+  organizacaoId String      @map("organizacao_id") @db.Uuid
+  email         String
+  papelOrg      PapelOrg    @default(MEMBRO) @map("papel_org")
+  tokenHash     String      @unique @map("token_hash")
+  expiraEm      DateTime    @map("expira_em")
+  aceiteEm      DateTime?   @map("aceite_em")
+  revogadoEm    DateTime?   @map("revogado_em")
+  criadoPorId   String      @map("criado_por_id") @db.Uuid
+  criadoEm      DateTime    @default(now()) @map("criado_em")
+  organizacao   Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+  criadoPor     Utilizador  @relation(fields: [criadoPorId], references: [id])
+
+  @@index([organizacaoId])
+  @@map("convite")
 }
 
 enum PapelOrg {

@@ -57,3 +57,23 @@ export function pode(acao: Acao, papelOrg: PapelOrg, papeisProjeto: PapelProjeto
 export function veTodosOsProjetos(papelOrg: PapelOrg): boolean {
   return papelOrg === "ADMIN" || papelOrg === "PMO";
 }
+
+/** Convidar pessoas, mudar papéis na organização e desactivar contas. */
+export function podeGerirOrganizacao(papelOrg: PapelOrg): boolean {
+  return papelOrg === "ADMIN";
+}
+
+export const ROTULO_PAPEL_ORG: Record<PapelOrg, string> = {
+  ADMIN: "Administrador",
+  PMO: "PMO",
+  MEMBRO: "Membro",
+};
+
+export const ROTULO_PAPEL_PROJETO: Record<PapelProjeto, string> = {
+  GERENTE: "Gerente",
+  PATROCINADOR: "Patrocinador",
+  PMO: "PMO",
+  EQUIPA: "Equipa",
+  PRODUCT_OWNER: "Product owner",
+  COMITE: "Comité diretivo",
+};

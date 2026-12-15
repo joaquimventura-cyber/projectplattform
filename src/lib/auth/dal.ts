@@ -31,10 +31,10 @@ export const utilizadorOpcional = cache(async (): Promise<UtilizadorAtual | null
   };
 });
 
-/** Utilizador autenticado; sem sessão, vai para /entrar. */
+/** Utilizador autenticado; sem sessão válida, apaga o cookie e vai para /entrar. */
 export async function utilizadorAtual(): Promise<UtilizadorAtual> {
   const u = await utilizadorOpcional();
-  if (!u) redirect("/entrar");
+  if (!u) redirect("/sessao-expirada");
   return u;
 }
 
