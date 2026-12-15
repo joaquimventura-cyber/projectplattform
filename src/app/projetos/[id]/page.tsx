@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -51,6 +52,11 @@ async function Projeto({ params }: { params: Promise<{ id: string }> }) {
           {METODOLOGIAS[projeto.metodologia]} · {projeto.moedaProjeto} → {projeto.moedaReporte}
         </p>
         <h1 className="text-2xl font-semibold">{projeto.nome}</h1>
+        <nav className="flex gap-4 pt-2 text-sm">
+          <Link href={`/projetos/${projeto.id}/cronograma`} className="font-medium text-blue-700 hover:underline">
+            02 · Cronograma →
+          </Link>
+        </nav>
       </header>
       <section className="rounded-lg border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
         <h2 className="mb-6 text-lg font-semibold">01 · Termo de Abertura (TAP)</h2>

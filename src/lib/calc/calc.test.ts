@@ -4,6 +4,7 @@ import { calcularCronograma } from "./cronograma";
 import { calcularEvm, ultimoValido } from "./evm";
 import { distribuirPorMes } from "./fisicoFinanceiro";
 import { situacao } from "./indicadores";
+import { escreverPredecessoras, lerPredecessoras, proximoEdt } from "./predecessoras";
 
 // 2027-01-04 é segunda-feira.
 const SEG = "2027-01-04";
@@ -165,5 +166,38 @@ describe("situacao", () => {
     expect(situacao(3, 0, 2, "MENOR_MELHOR")).toBe("Crítico");
     expect(situacao(null, 1, 0.9, "MAIOR_MELHOR")).toBe("Sem dados");
     expect(situacao(1, 1, 0.9, "MAIOR_MELHOR", false)).toBe("n.a.");
+  });
+});
+
+describe("predecessoras", () => {
+  it("lê os formatos do Excel e do MS Project", () => {
+    const r = lerPredecessoras("2; 3II+1, 4tt-2;5FS+3d");
+    expect(r).toEqual({
+      ok: true,
+      valor: [
+        { predecessora: 2, tipo: "TI", defasagemDias: 0 },
+        { predecessora: 3, tipo: "II", defasagemDias: 1 },
+        { predecessora: 4, tipo: "TT", defasagemDias: -2 },
+        { predecessora: 5, tipo: "TI", defasagemDias: 3 },
+      ],
+    });
+    expect(lerPredecessoras("")).toEqual({ ok: true, valor: [] });
+  });
+
+  it("recusa texto inválido, tipos desconhecidos e repetições", () => {
+    expect(lerPredecessoras("abc").ok).toBe(false);
+    expect(lerPredecessoras("2XX").ok).toBe(false);
+    expect(lerPredecessoras("2;2II").ok).toBe(false);
+  });
+
+  it("escreve de volta no mesmo formato", () => {
+    const texto = "2;3II+1;4TT-2";
+    const r = lerPredecessoras(texto);
+    expect(r.ok && escreverPredecessoras(r.valor)).toBe(texto);
+  });
+
+  it("calcula o EDT seguinte", () => {
+    expect(proximoEdt("1")).toBe("2");
+    expect(proximoEdt("1.2.9")).toBe("1.2.10");
   });
 });
