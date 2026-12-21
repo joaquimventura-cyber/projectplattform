@@ -3,7 +3,7 @@
 {% block classe_main %}largo{% endblock %}
 {% block conteudo %}
 <header>
-  <p class="suave"><a href="{% url 'projetos:detalhe' projeto.id %}">{{ projeto.nome }}</a></p>
+  <p class="suave"><a href="{% url 'projetos:dashboard' projeto.id %}">{{ projeto.nome }}</a></p>
   {% include "projetos/_abas.html" %}
   <h1>02b · EAP — Estrutura Analítica do Projecto</h1>
   <p class="suave">A EAP segue a estrutura EDT do <a href="{% url 'projetos:cronograma' projeto.id %}">cronograma</a>: para mudar a estrutura, edite e guarde o cronograma. Aqui preenche-se o dicionário de cada elemento.</p>

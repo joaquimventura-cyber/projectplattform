@@ -2,7 +2,7 @@
 {% block titulo %}{{ a.edt }} {{ a.nome }} · Dicionário da EAP{% endblock %}
 {% block conteudo %}
 <header>
-  <p class="suave"><a href="{% url 'projetos:detalhe' projeto.id %}">{{ projeto.nome }}</a></p>
+  <p class="suave"><a href="{% url 'projetos:dashboard' projeto.id %}">{{ projeto.nome }}</a></p>
   {% include "projetos/_abas.html" %}
   <p><a href="{% url 'projetos:eap' projeto.id %}#eap-{{ a.edt }}">← EAP</a></p>
   <h1>{{ a.edt }} · {{ a.nome }}</h1>

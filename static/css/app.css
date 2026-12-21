@@ -143,3 +143,12 @@ table.painel td { vertical-align: top; }
 pre.email { background: var(--calc); border: 1px solid var(--borda); border-radius: .375rem; padding: .75rem 1rem; white-space: pre-wrap; font: .85rem/1.5 ui-monospace, monospace; }
 ul.membros label { display: flex; gap: .5rem; align-items: center; }
 ul.membros input[type=checkbox] { width: auto; }
+/* Dashboard */
+.indicadores.principais strong { font-size: 2rem; }
+.duas-colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(28rem, 1fr)); gap: 0 1.5rem; }
+.duas-colunas .curva-s { min-width: 24rem; }
+dl.factos { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1rem; margin: 0; font-size: .9rem; }
+dl.factos dt { color: var(--suave); } dl.factos dd { margin: 0; font-variant-numeric: tabular-nums; }
+ul.simples { list-style: none; padding: 0; margin: 0; font-size: .9rem; } ul.simples li { padding: .2rem 0; }
+.curva-s .ponto.s1 { fill: var(--s1); }
+.indicadores .chip span { color: inherit; font-size: inherit; }

@@ -260,3 +260,46 @@ def painel(request, projeto_id):
         "email_configurado": settings.EMAIL_CONFIGURADO,
         "dados": request.POST if erros else None,
     })
+
+
+# ── Dashboard ──
+
+# Os quatro indicadores principais por metodologia, como a linha 12 da aba Dashboard do template.
+PRINCIPAIS = {
+    "PREDITIVA": ["CPI", "SPI", "AVANCO_VS_PLANO", "VAC_PCT"],
+    "SCRUM": ["VELOCIDADE", "PREVISIBILIDADE", "BURNUP", "SPRINTS_ADICIONAIS"],
+    "KANBAN": ["THROUGHPUT", "LEAD_TIME", "CYCLE_TIME", "WIP"],
+    "HIBRIDA": ["CPI", "SPI", "VELOCIDADE", "THROUGHPUT"],
+}
+
+
+def dashboard(request, projeto_id):
+    projeto, _ = projeto_com_permissao(request.user, projeto_id, "ver_projeto")
+    hoje = painel_servico.data_referencia(projeto)
+    linhas = painel_servico.calcular(projeto, hoje)
+    por_codigo = {l.indicador.codigo: l for l in linhas}
+    ctx = {
+        "projeto": projeto, "aba": "dashboard", "hoje": hoje,
+        "principais": [por_codigo[c] for c in PRINCIPAIS.get(projeto.metodologia, PRINCIPAIS["PREDITIVA"])
+                       if c in por_codigo],
+        "disparados": [l for l in linhas if l.disparado],
+        "outros": [l for l in linhas if l.aplica and l.valor is not None
+                   and l.indicador.codigo not in PRINCIPAIS.get(projeto.metodologia, [])],
+        "agil": projeto.metodologia in ("SCRUM", "KANBAN"),
+    }
+    lb = evm_servico.linha_base_activa(projeto)
+    if lb is not None:
+        lista, ultimo = evm_servico.calcular(projeto, lb, evm_servico.periodos(projeto, lb))
+        ctx.update(lb=lb, ultimo=ultimo, grafico=evm_servico.curva_s(lista, float(lb.custo_total)),
+                   indices=evm_servico.curva_indices(lista))
+    atividades = list(projeto.atividades.all())
+    folhas = [a for a in atividades if a.calc_tipo in ("ATIVIDADE", "MARCO")]
+    if atividades:
+        terminos = [a.calc_termino for a in atividades if a.calc_termino]
+        inicios = [a.calc_inicio for a in atividades if a.calc_inicio]
+        ctx["cronograma"] = {
+            "tarefas": len(folhas), "concluidas": sum(1 for a in folhas if a.pct_concluido >= 100),
+            "inicio": min(inicios, default=None), "termino": max(terminos, default=None),
+            "criticas": sum(1 for a in folhas if a.calc_folga == 0),
+        }
+    return render(request, "cronograma/dashboard.html", ctx)

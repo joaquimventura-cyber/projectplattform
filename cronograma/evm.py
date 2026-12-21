@@ -179,3 +179,49 @@ def curva_s(lista: list[Periodo], bac: float) -> dict | None:
         "pontos_ev": [{"x": _n(x(i)), "y": _n(y(v))} for i, v in ev],
         "pontos_ac": [{"x": _n(x(i)), "y": _n(y(v))} for i, v in ac],
     }
+
+
+def curva_indices(lista: list[Periodo]) -> dict | None:
+    """CPI e SPI por período válido, numa escala comum de índice, com a referência 1,00."""
+    validos = [(k, p) for k, p in enumerate(lista) if p.calc and p.calc.valido]
+    if not validos:
+        return None
+    largura, altura, esq, dir_, topo, base = 760, 220, 64, 56, 16, 36
+    pw, ph = largura - esq - dir_, altura - topo - base
+    valores = [v for _, p in validos for v in (p.calc.cpi, p.calc.spi) if v is not None]
+    lo = min([0.5, *valores])
+    hi = max([1.5, *valores])
+    lo, hi = (int(lo * 4) / 4), (-int(-hi * 4) / 4)  # múltiplos de 0,25
+    n = len(lista)
+    x = lambda i: esq + pw * (i + 0.5) / n  # noqa: E731
+    y = lambda v: topo + ph - ph * (v - lo) / (hi - lo)  # noqa: E731
+
+    def serie(attr):
+        pts = [(k, getattr(p.calc, attr)) for k, p in validos if getattr(p.calc, attr) is not None]
+        return pts, " ".join(f"{_n(x(k))},{_n(y(v))}" for k, v in pts)
+
+    cpi_pts, cpi = serie("cpi")
+    spi_pts, spi = serie("spi")
+    grelha, v = [], lo
+    while v <= hi + 1e-9:
+        grelha.append({"y": _n(y(v)), "rotulo": f"{v:.2f}".replace(".", ",")})
+        v += 0.25
+    rotulos = []
+    for pts, nome in ((cpi_pts, "CPI"), (spi_pts, "SPI")):
+        if pts:
+            k, val = pts[-1]
+            rotulos.append({"x": _n(x(k) + 6), "y": _n(y(val) + 4), "nome": nome})
+    rotulos.sort(key=lambda r: float(r["y"]))
+    for a, b in zip(rotulos, rotulos[1:], strict=False):
+        if float(b["y"]) - float(a["y"]) < 12:
+            b["y"] = _n(float(a["y"]) + 12)
+    return {
+        "largura": largura, "altura": altura, "esq": esq, "dir": largura - dir_, "base": _n(topo + ph),
+        "cpi": cpi, "spi": spi, "grelha": grelha, "um": _n(y(1)), "rotulos": rotulos,
+        "rotulo_x_y": _n(topo + ph + 18),
+        "rotulos_x": [{"x": _n(x(i)), "texto": p.mes.strftime("%m/%y")} for i, p in enumerate(lista)
+                      if n <= 12 or i % -(-n // 12) == 0],
+        "pontos_cpi": [{"x": _n(x(k)), "y": _n(y(v))} for k, v in cpi_pts],
+        "pontos_spi": [{"x": _n(x(k)), "y": _n(y(v))} for k, v in spi_pts],
+        "colunas": [{"x": _n(esq + pw * i / n), "largura": _n(pw / n), "p": p} for i, p in enumerate(lista)],
+    }
