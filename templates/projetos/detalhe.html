@@ -4,7 +4,7 @@
 <header>
   <p class="suave">{{ projeto.get_metodologia_display }} · {{ projeto.moeda_projeto }} → {{ projeto.moeda_reporte }}</p>
   <h1>{{ projeto.nome }}</h1>
-  <p><a href="{% url 'projetos:cronograma' projeto.id %}"><strong>02 · Cronograma →</strong></a></p>
+  {% include "projetos/_abas.html" with aba="tap" %}
 </header>
 
 <section class="cartao">

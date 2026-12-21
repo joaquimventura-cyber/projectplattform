@@ -86,3 +86,33 @@ table.crono .accoes button.perigo { color: var(--vermelho); }
 .legenda { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .75rem; color: var(--suave); margin-top: .5rem; }
 .legenda i { display: inline-block; width: 1rem; height: .5rem; margin-right: .3rem; vertical-align: middle; }
 .htmx-request .so-ocupado { display: inline; } .so-ocupado { display: none; }
+
+/* Navegação entre as áreas do projecto */
+.abas { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 1px solid var(--borda); margin: .5rem 0 1rem; }
+.abas a { padding: .45rem .8rem; border-radius: .375rem .375rem 0 0; color: var(--suave); font-size: .9rem; border: 1px solid transparent; border-bottom: 0; margin-bottom: -1px; }
+.abas a[aria-current="page"] { color: var(--texto); background: var(--cartao); border-color: var(--borda); font-weight: 600; }
+/* Cartões de indicadores */
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.indicadores > div { background: var(--cartao); border: 1px solid var(--borda); border-radius: .5rem; padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: .15rem; }
+.indicadores span { font-size: .8rem; color: var(--suave); }
+.indicadores strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.indicadores small { font-size: .8rem; }
+.ok { color: var(--verde); } .alerta { color: var(--ambar); }
+/* Árvore da EAP: entregáveis de nível 1 lado a lado, níveis seguintes em lista ligada */
+.arvore-eap, .arvore-eap ul { list-style: none; margin: 0; padding: 0; }
+.arvore-eap { display: flex; gap: 1rem; align-items: flex-start; padding-bottom: .5rem; }
+.arvore-eap > li { min-width: 14rem; flex: 1 0 14rem; }
+.arvore-eap ul { margin-left: .75rem; padding-left: .75rem; border-left: 2px solid var(--borda); }
+.arvore-eap li { margin-top: .4rem; }
+.no-eap { display: block; padding: .45rem .6rem; border: 1px solid var(--borda); border-radius: .375rem; background: var(--cartao); color: var(--texto); font-size: .85rem; }
+.no-eap small { display: block; color: var(--suave); font-variant-numeric: tabular-nums; }
+.no-eap.resumo { border-left: 4px solid var(--azul); font-weight: 600; }
+.no-eap.marco { border-left: 4px solid var(--ambar); }
+.arvore-eap > li > .no-eap { background: color-mix(in srgb, var(--azul) 10%, var(--cartao)); }
+/* Orçamento e linha de base */
+table.crono tfoot td { border-top: 2px solid var(--borda); padding: .4rem .5rem; }
+table.lista .num, table.comparacao td:nth-child(n+9):nth-child(-n+11) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.comparacao td { white-space: nowrap; }
+table.comparacao tr.resumo td { font-weight: 600; }
+table.lista tr.escolhida { background: color-mix(in srgb, var(--azul) 8%, transparent); }
+.etiqueta { font-size: .7rem; background: var(--verde); color: #fff; border-radius: 1rem; padding: .05rem .5rem; }

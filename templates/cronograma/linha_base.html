@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block titulo %}Linha de base · {{ projeto.nome }}{% endblock %}
+{% block classe_main %}largo{% endblock %}
+{% block conteudo %}
+<header>
+  <p class="suave"><a href="{% url 'projetos:detalhe' projeto.id %}">{{ projeto.nome }}</a></p>
+  {% include "projetos/_abas.html" %}
+  <h1>Linha de base</h1>
+  <p class="suave">A linha de base é uma fotografia aprovada do cronograma (datas, custos e peso físico de cada tarefa) e da distribuição mensal. Serve de referência para medir desvios e, mais tarde, o EVM.</p>
+</header>
+
+{% if pode_editar %}
+<section class="cartao">
+  <h2>Gravar linha de base v{{ proxima }}</h2>
+  {% if not tem_cronograma %}
+    <p class="suave">Grave primeiro o <a href="{% url 'projetos:cronograma' projeto.id %}">cronograma</a>.</p>
+  {% else %}
+  <form method="post" class="grelha-form">
+    {% csrf_token %}
+    <div class="campo"><label for="aprovado_por">Aprovado por <span class="perigo">*</span></label><input id="aprovado_por" name="aprovado_por" maxlength="200" required></div>
+    <div class="campo largo"><label for="motivo">Motivo{% if versoes %} da nova versão (re-planeamento){% endif %}</label><textarea id="motivo" name="motivo" rows="2"></textarea></div>
+    <div><button class="primario" type="submit" name="acao" value="gravar">Gravar linha de base v{{ proxima }}</button>
+      <p class="ajuda suave">Usa o cronograma tal como está gravado. A nova versão passa a ser a activa; as anteriores ficam no histórico.</p></div>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if not versoes %}
+  <section class="cartao"><p class="suave">Ainda não há linha de base.</p></section>
+{% else %}
+<section class="cartao">
+  <h2>Versões</h2>
+  <table class="lista">
+    <thead><tr><th>Versão</th><th>Gravada em</th><th>Aprovada por</th><th>Motivo</th><th>Início</th><th>Término</th><th style="text-align:right">Custo ({{ projeto.moeda_projeto }})</th><th></th></tr></thead>
+    <tbody>
+    {% for v in versoes %}
+      <tr{% if v == lb %} class="escolhida"{% endif %}>
+        <td><a href="?versao={{ v.versao }}">v{{ v.versao }}</a>{% if v.ativa %} <span class="etiqueta">activa</span>{% endif %}</td>
+        <td>{{ v.criado_em|date:"d/m/Y H:i" }}</td><td>{{ v.aprovado_por }}</td><td>{{ v.motivo|truncatechars:80 }}</td>
+        <td>{{ v.data_inicio|date:"d/m/Y" }}</td><td>{{ v.data_termino|date:"d/m/Y" }}</td>
+        <td style="text-align:right">{{ v.custo_total|floatformat:"2g" }}</td>
+        <td>{% if pode_editar and not v.ativa %}<form method="post">{% csrf_token %}<button class="ligacao" type="submit" name="acao" value="activar:{{ v.id }}">Tornar activa</button></form>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="indicadores">
+  <div><span>Término na linha de base v{{ lb.versao }}</span><strong>{{ lb.data_termino|date:"d/m/Y" }}</strong></div>
+  <div><span>Término actual</span><strong>{{ resumo.termino_atual|date:"d/m/Y" }}</strong>
+    {% if resumo.desvio_termino %}<small class="{% if resumo.desvio_termino > 0 %}perigo{% else %}ok{% endif %}">{% if resumo.desvio_termino > 0 %}+{% endif %}{{ resumo.desvio_termino }} dias</small>{% endif %}</div>
+  <div><span>Custo na linha de base (BAC)</span><strong>{{ lb.custo_total|floatformat:"2g" }}</strong></div>
+  <div><span>Custo actual</span><strong>{{ resumo.custo_atual|floatformat:"2g" }}</strong>
+    {% if resumo.variacao_custo %}<small class="{% if resumo.variacao_custo > 0 %}perigo{% else %}ok{% endif %}">{% if resumo.variacao_custo > 0 %}+{% endif %}{{ resumo.variacao_custo|floatformat:"2g" }}</small>{% endif %}</div>
+  <div><span>Tarefas atrasadas</span><strong>{{ resumo.atrasadas }}</strong>{% if resumo.novas or resumo.removidas %}<small>{{ resumo.novas }} novas · {{ resumo.removidas }} removidas</small>{% endif %}</div>
+</section>
+
+<section class="cartao">
+  <h2>Linha de base v{{ lb.versao }} × cronograma actual</h2>
+  <div class="rolar">
+  <table class="lista comparacao">
+    <thead>
+      <tr><th rowspan="2">EDT</th><th rowspan="2">Tarefa</th><th colspan="3">Início</th><th colspan="3">Término</th><th colspan="3">Custo</th><th rowspan="2">Situação</th></tr>
+      <tr><th>Base</th><th>Actual</th><th>Desvio</th><th>Base</th><th>Actual</th><th>Desvio</th><th>Base</th><th>Actual</th><th>Variação</th></tr>
+    </thead>
+    <tbody>
+    {% for c in comparacao %}
+      <tr class="{% if c.tipo == 'RESUMO' %}resumo{% endif %}">
+        <td>{{ c.edt }}</td><td>{{ c.nome }}</td>
+        <td>{{ c.item.inicio|date:"d/m/Y" }}</td><td>{{ c.atual.calc_inicio|date:"d/m/Y" }}</td>
+        <td class="{% if c.desvio_inicio > 0 %}perigo{% endif %}">{% if c.desvio_inicio %}{% if c.desvio_inicio > 0 %}+{% endif %}{{ c.desvio_inicio }} d{% endif %}</td>
+        <td>{{ c.item.termino|date:"d/m/Y" }}</td><td>{{ c.atual.calc_termino|date:"d/m/Y" }}</td>
+        <td class="{% if c.desvio_termino > 0 %}perigo{% endif %}">{% if c.desvio_termino %}{% if c.desvio_termino > 0 %}+{% endif %}{{ c.desvio_termino }} d{% endif %}</td>
+        <td class="num">{{ c.item.custo|floatformat:"2g" }}</td><td class="num">{{ c.atual.calc_custo|floatformat:"2g" }}</td>
+        <td class="num{% if c.variacao_custo > 0 %} perigo{% endif %}">{% if c.variacao_custo %}{% if c.variacao_custo > 0 %}+{% endif %}{{ c.variacao_custo|floatformat:"2g" }}{% endif %}</td>
+        <td class="{% if c.situacao == 'Atrasada' %}perigo{% elif c.item is None or c.atual is None %}alerta{% endif %}">{{ c.situacao }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="suave" style="font-size:.75rem">Desvios em dias corridos. A tarefa é ligada à linha de base mesmo que mude de EDT ou de nome; se for apagada e criada de novo, a ligação faz-se pelo EDT.</p>
+</section>
+
+{% if meses %}
+<section class="cartao">
+  <h2>Planeado por mês (linha de base v{{ lb.versao }})</h2>
+  <div class="rolar">
+  <table class="lista">
+    <thead><tr><th>Mês</th><th class="num">Físico %</th><th class="num">Físico acumulado %</th><th class="num">Financeiro ({{ projeto.moeda_projeto }})</th><th class="num">Financeiro acumulado</th></tr></thead>
+    <tbody>
+    {% for m in meses %}
+      <tr><td>{{ m.mes|date:"m/Y" }}</td><td class="num">{{ m.fisico|floatformat:2 }}</td><td class="num">{{ m.fisico_acum|floatformat:2 }}</td>
+          <td class="num">{{ m.financeiro|floatformat:"2g" }}</td><td class="num">{{ m.financeiro_acum|floatformat:"2g" }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="suave" style="font-size:.75rem">Custo e trabalho de cada tarefa repartidos pelos meses na proporção dos dias úteis; peso físico pela duração. Tarefas-resumo não entram (evita dupla contagem).</p>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

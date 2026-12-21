@@ -3,7 +3,8 @@
 {% block classe_main %}largo{% endblock %}
 {% block conteudo %}
 <header>
-  <a href="{% url 'projetos:detalhe' projeto.id %}">← {{ projeto.nome }}</a>
+  <p class="suave"><a href="{% url 'projetos:detalhe' projeto.id %}">{{ projeto.nome }}</a></p>
+  {% include "projetos/_abas.html" with aba="cronograma" %}
   <h1>02 · Cronograma</h1>
   <p class="suave">Datas em dias úteis pelo calendário do projecto. Predecessoras como no Excel: 2;3II+1;4TT-2.</p>
 </header>

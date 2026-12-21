@@ -1,0 +1,7 @@
+<nav class="abas" aria-label="Áreas do projecto">
+  <a href="{% url 'projetos:detalhe' projeto.id %}"{% if aba == "tap" %} aria-current="page"{% endif %}>01 · TAP</a>
+  <a href="{% url 'projetos:cronograma' projeto.id %}"{% if aba == "cronograma" %} aria-current="page"{% endif %}>02 · Cronograma</a>
+  <a href="{% url 'projetos:eap' projeto.id %}"{% if aba == "eap" %} aria-current="page"{% endif %}>02b · EAP e dicionário</a>
+  <a href="{% url 'projetos:custos' projeto.id %}"{% if aba == "custos" %} aria-current="page"{% endif %}>03 · Custos</a>
+  <a href="{% url 'projetos:linha_base' projeto.id %}"{% if aba == "linha_base" %} aria-current="page"{% endif %}>Linha de base</a>
+</nav>

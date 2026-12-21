@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}{{ a.edt }} {{ a.nome }} · Dicionário da EAP{% endblock %}
+{% block conteudo %}
+<header>
+  <p class="suave"><a href="{% url 'projetos:detalhe' projeto.id %}">{{ projeto.nome }}</a></p>
+  {% include "projetos/_abas.html" %}
+  <p><a href="{% url 'projetos:eap' projeto.id %}#eap-{{ a.edt }}">← EAP</a></p>
+  <h1>{{ a.edt }} · {{ a.nome }}</h1>
+  <p class="suave">{{ classificacao }}{% if a.calc_inicio %} · {{ a.calc_inicio|date:"d/m/Y" }} a {{ a.calc_termino|date:"d/m/Y" }}{% endif %}{% if a.calc_custo %} · {{ a.calc_custo|floatformat:"2g" }} {{ projeto.moeda_projeto }}{% endif %}{% if a.recursos %} · {{ a.recursos }}{% endif %}</p>
+</header>
+<section class="cartao">
+  <h2>Dicionário da EAP</h2>
+  {% if not pode_editar %}<p class="avisos alerta">Só o gerente, o PMO ou o administrador podem editar o dicionário. Está a ver em modo de leitura.</p>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <fieldset {% if not pode_editar %}disabled{% endif %} style="border:0;padding:0;margin:0">
+    <div class="grelha-form">
+      <div class="campo largo"><label for="descricao">Descrição / escopo</label><textarea id="descricao" name="descricao" rows="4">{{ d.descricao }}</textarea></div>
+      <div class="campo largo"><label for="entregavel">Entregável</label><textarea id="entregavel" name="entregavel" rows="2">{{ d.entregavel }}</textarea></div>
+      <div class="campo largo"><label for="criterio_aceitacao">Critério de aceitação</label><textarea id="criterio_aceitacao" name="criterio_aceitacao" rows="3">{{ d.criterio_aceitacao }}</textarea></div>
+      <div class="campo"><label for="responsavel">Responsável</label><input id="responsavel" name="responsavel" maxlength="200" value="{{ d.responsavel }}"></div>
+      <div class="campo"><label for="estado">Status</label>
+        <select id="estado" name="estado"><option value="">—</option>
+          {% for e in estados %}<option{% if d.estado == e %} selected{% endif %}>{{ e }}</option>{% endfor %}
+          {% if d.estado and d.estado not in estados %}<option selected>{{ d.estado }}</option>{% endif %}
+        </select></div>
+      <div class="campo largo"><label for="dependencias">Dependências</label><textarea id="dependencias" name="dependencias" rows="2">{{ d.dependencias }}</textarea></div>
+      <div class="campo largo"><label for="premissas_restricoes">Premissas / restrições</label><textarea id="premissas_restricoes" name="premissas_restricoes" rows="2">{{ d.premissas_restricoes }}</textarea></div>
+      <div class="campo largo"><label for="evidencia">Evidência</label><textarea id="evidencia" name="evidencia" rows="2">{{ d.evidencia }}</textarea></div>
+    </div>
+    </fieldset>
+    {% if pode_editar %}<br><button class="primario" type="submit">Guardar dicionário</button>{% endif %}
+  </form>
+</section>
+{% endblock %}
