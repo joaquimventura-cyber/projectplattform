@@ -62,6 +62,7 @@ class Projeto(models.Model):
         max_length=12, choices=[("AVANCO", "Por avanço validado (%)"), ("EV_INFORMADO", "EV informado")],
         default="AVANCO",
     )
+    alertas_emails_extra = models.TextField(blank=True)  # destinatários de fora da plataforma, separados por ;
     criado_em = models.DateTimeField(auto_now_add=True)
     atualizado_em = models.DateTimeField(auto_now=True)
 
