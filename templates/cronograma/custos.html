@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block titulo %}Custos · {{ projeto.nome }}{% endblock %}
+{% block classe_main %}largo{% endblock %}
+{% block conteudo %}
+<header>
+  <p class="suave"><a href="{% url 'projetos:detalhe' projeto.id %}">{{ projeto.nome }}</a></p>
+  {% include "projetos/_abas.html" %}
+  <h1>03 · Orçamento</h1>
+  <p class="suave">Registe os custos em {{ projeto.moeda_projeto }} por código EAP. A reserva, o total e o valor em {{ projeto.moeda_reporte }} são calculados. Não duplique custos de tarefas-resumo.</p>
+</header>
+<section class="cartao">
+<form id="custos" method="post" action="{% url 'projetos:custos' projeto.id %}"
+      hx-post="{% url 'projetos:custos' projeto.id %}" hx-target="this" hx-select="#custos" hx-swap="outerHTML" novalidate
+      onchange="this.elements.sujo.value = '1'">
+  {% csrf_token %}
+  <input type="hidden" name="n" value="{{ n }}">
+  <input type="hidden" name="sujo" value="{% if estado.sujo %}1{% else %}0{% endif %}">
+  <input type="hidden" name="importado" value="{% if estado.importado %}1{% else %}0{% endif %}">
+  <button type="submit" name="acao" value="atualizar" class="sr-only" tabindex="-1" aria-hidden="true">Actualizar</button>
+  <datalist id="lista-edt">{% for e, nome in edts %}<option value="{{ e }}">{{ nome }}</option>{% endfor %}</datalist>
+  <datalist id="lista-categorias">{% for c in categorias %}<option value="{{ c }}">{% endfor %}</datalist>
+  <datalist id="lista-tecnicas">{% for t in tecnicas %}<option value="{{ t }}">{% endfor %}</datalist>
+
+  {% if pode_editar %}
+  <div class="barra">
+    <button type="submit" name="acao" value="adicionar">+ Linha</button>
+    <label class="botao">Importar Excel
+      <input class="sr-only" type="file" name="ficheiro" accept=".xlsx,.xlsm" aria-label="Importar orçamento do Excel"
+             hx-post="{% url 'projetos:importar_custos' projeto.id %}" hx-encoding="multipart/form-data"
+             hx-target="#custos" hx-select="#custos" hx-swap="outerHTML" hx-trigger="change">
+    </label>
+    <span class="so-ocupado suave">A processar…</span>
+    <span class="espaco"></span>
+    {% if estado.sujo %}
+      <button type="submit" name="acao" value="cancelar" class="ligacao">{% if estado.importado %}Cancelar importação{% else %}Desfazer alterações{% endif %}</button>
+      <span style="color:var(--ambar);font-size:.9rem">{% if estado.importado %}Importação por guardar{% else %}Alterações por guardar{% endif %}</span>
+    {% endif %}
+    <button type="submit" name="acao" value="guardar" class="primario">Guardar orçamento</button>
+  </div>
+  {% endif %}
+  {% if estado.mensagem %}<p class="avisos {% if estado.ok %}ok{% else %}erro{% endif %}" role="status">{{ estado.mensagem }}</p>{% endif %}
+  {% if totais.taxa is None %}<p class="avisos alerta">Sem taxa de câmbio {{ projeto.moeda_projeto }} → {{ projeto.moeda_reporte }}: o total em {{ projeto.moeda_reporte }} fica em branco.</p>{% endif %}
+  {% if totais.repetidos %}<p class="avisos alerta">Há mais de uma linha para {{ totais.repetidos|join:", " }}. Confirme que não é custo duplicado.</p>{% endif %}
+
+  <div class="rolar">
+    <table class="crono" aria-label="Orçamento">
+      <thead><tr>
+        <th>EDT</th><th>Categoria</th><th>Técnica</th><th>Custo base</th><th>Reserva %</th>
+        <th class="calc">Reserva</th><th class="calc">Total</th><th>Premissa</th><th>Risco associado</th>
+        <th class="calc">Actividade (cronograma)</th><th class="calc">Custo no cronograma</th><th class="calc">Diferença</th>
+        <th class="calc">Total ({{ projeto.moeda_reporte }})</th>{% if pode_editar %}<th><span class="sr-only">Acções</span></th>{% endif %}
+      </tr></thead>
+      <tbody>
+      {% for r in calc %}{% with l=r.linha i=forloop.counter0 %}
+        <tr class="{% if r.erros %}com-erro{% endif %}"{% if r.erros or r.avisos %} title="{{ r.erros|join:'; ' }}{% if r.erros and r.avisos %}; {% endif %}{{ r.avisos|join:'; ' }}"{% endif %}>
+          {% if pode_editar %}
+          <td><input type="hidden" name="o-{{ i }}-id" value="{{ l.id }}"><input class="w-edt" name="o-{{ i }}-edt" value="{{ l.edt }}" list="lista-edt" aria-label="EDT da linha {{ forloop.counter }}"></td>
+          <td><input class="w-rec" name="o-{{ i }}-categoria" value="{{ l.categoria }}" list="lista-categorias" aria-label="Categoria da linha {{ forloop.counter }}"></td>
+          <td><input class="w-rec" name="o-{{ i }}-tecnica" value="{{ l.tecnica }}" list="lista-tecnicas" aria-label="Técnica da linha {{ forloop.counter }}"></td>
+          <td><input class="w-custo" name="o-{{ i }}-custo_base" value="{{ l.custo_base }}" inputmode="decimal" aria-label="Custo base da linha {{ forloop.counter }}"></td>
+          <td><input class="w-num" name="o-{{ i }}-reserva_pct" value="{{ l.reserva_pct }}" inputmode="decimal" aria-label="Reserva % da linha {{ forloop.counter }}"></td>
+          {% else %}
+          <td>{{ l.edt }}</td><td>{{ l.categoria }}</td><td>{{ l.tecnica }}</td><td>{{ r.base|floatformat:"2g" }}</td><td>{{ l.reserva_pct }}</td>
+          {% endif %}
+          <td class="calc{% if estado.sujo %} velho{% endif %}">{{ r.reserva|floatformat:"2g" }}</td>
+          <td class="calc{% if estado.sujo %} velho{% endif %}"><strong>{{ r.total|floatformat:"2g" }}</strong></td>
+          {% if pode_editar %}
+          <td><input class="w-rec" name="o-{{ i }}-premissa" value="{{ l.premissa }}" aria-label="Premissa da linha {{ forloop.counter }}"></td>
+          <td><input class="w-rec" name="o-{{ i }}-risco" value="{{ l.risco }}" aria-label="Risco da linha {{ forloop.counter }}"></td>
+          {% else %}
+          <td>{{ l.premissa }}</td><td>{{ l.risco }}</td>
+          {% endif %}
+          <td class="calc">{% if r.atividade %}{{ r.atividade.nome }}{% elif l.edt %}<span class="perigo">⚠ EDT não encontrado</span>{% endif %}</td>
+          <td class="calc">{{ r.custo_cronograma|floatformat:"2g" }}</td>
+          <td class="calc{% if r.diferenca %} perigo{% endif %}">{{ r.diferenca|floatformat:"2g" }}</td>
+          <td class="calc">{{ r.total_reporte|floatformat:"2g" }}</td>
+          {% if pode_editar %}<td class="accoes"><button type="submit" name="acao" value="apagar:{{ i }}" class="perigo" aria-label="Apagar linha {{ forloop.counter }}">✕</button></td>{% endif %}
+        </tr>
+        {% if r.erros %}<tr class="com-erro"><td colspan="14" class="perigo" style="font-size:.8rem">✖ {{ r.erros|join:" · " }}</td></tr>{% endif %}
+      {% endwith %}{% empty %}
+        <tr><td colspan="14" class="suave" style="text-align:center;padding:1.5rem">Sem linhas de custo.{% if pode_editar %} Use “+ Linha” ou “Importar Excel” (folha 03 Custos).{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+      <tfoot><tr class="totais">
+        <td colspan="3"><strong>Totais</strong></td>
+        <td class="calc"><strong>{{ totais.base|floatformat:"2g" }}</strong></td><td></td>
+        <td class="calc"><strong>{{ totais.reserva|floatformat:"2g" }}</strong></td>
+        <td class="calc"><strong>{{ totais.total|floatformat:"2g" }}</strong></td>
+        <td colspan="2"></td>
+        <td class="calc suave">Total do cronograma</td>
+        <td class="calc"><strong>{{ totais.custo_cronograma|floatformat:"2g" }}</strong></td>
+        <td class="calc" title="Orçamento base − cronograma"><strong>{{ totais.diferenca|floatformat:"2g" }}</strong></td>
+        <td class="calc"><strong>{{ totais.total_reporte|floatformat:"2g" }}</strong></td>
+        {% if pode_editar %}<td></td>{% endif %}
+      </tr></tfoot>
+    </table>
+  </div>
+  <p class="suave" style="font-size:.75rem;margin-top:.5rem">“Custo no cronograma” é o custo da tarefa na aba 02. Diferenças devem ser explicadas (reservas, custos fora do cronograma…). A reserva é em percentagem: 10 = 10%.</p>
+</form>
+</section>
+{% endblock %}

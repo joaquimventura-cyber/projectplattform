@@ -1,0 +1,8 @@
+<li>
+  <a class="no-eap {% if no.classificacao == 'Marco' %}marco{% elif no.filhos %}resumo{% endif %}" id="arvore-{{ no.atividade.edt }}"
+     href="{% url 'projetos:dicionario' projeto.id no.atividade.id %}">
+    <span class="suave">{{ no.atividade.edt }}</span> {{ no.atividade.nome }}
+    {% if no.atividade.calc_custo %}<small>{{ no.atividade.calc_custo|floatformat:"2g" }}</small>{% endif %}
+  </a>
+  {% if no.filhos %}<ul>{% for no in no.filhos %}{% include "cronograma/_no_eap.html" %}{% endfor %}</ul>{% endif %}
+</li>

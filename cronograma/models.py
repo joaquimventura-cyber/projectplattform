@@ -101,8 +101,12 @@ class DicionarioEap(models.Model):
 
 
 class LinhaCusto(models.Model):
+    """Linha do orçamento (aba 03 Custos), ligada ao cronograma pelo código EDT, como no Excel."""
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     projeto = models.ForeignKey("projetos.Projeto", on_delete=models.CASCADE, related_name="linhas_custo")
+    ordem = models.PositiveIntegerField(default=0)
+    edt = models.CharField(max_length=50, blank=True)
     atividade = models.ForeignKey(Atividade, null=True, blank=True, on_delete=models.SET_NULL)
     categoria = models.CharField(max_length=100, blank=True)
     tecnica = models.CharField(max_length=100, blank=True)
@@ -113,6 +117,7 @@ class LinhaCusto(models.Model):
 
     class Meta:
         db_table = "linha_custo"
+        ordering = ["ordem"]
 
 
 class LinhaBase(models.Model):
@@ -123,17 +128,28 @@ class LinhaBase(models.Model):
     aprovado_por = models.CharField(max_length=200, blank=True)
     aprovado_em = models.DateTimeField(null=True, blank=True)
     ativa = models.BooleanField(default=False)
+    criado_por = models.ForeignKey("contas.Utilizador", null=True, blank=True, on_delete=models.SET_NULL)
+    data_inicio = models.DateField(null=True, blank=True)
+    data_termino = models.DateField(null=True, blank=True)
+    custo_total = models.DecimalField(max_digits=19, decimal_places=4, default=0)
     criado_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         db_table = "linha_base"
+        ordering = ["-versao"]
         constraints = [models.UniqueConstraint(fields=["projeto", "versao"], name="linha_base_versao_unica")]
 
 
 class LinhaBaseItem(models.Model):
+    """Fotografia de uma tarefa no momento da linha de base. Guarda o EDT e o nome para não depender do cronograma."""
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     linha_base = models.ForeignKey(LinhaBase, on_delete=models.CASCADE, related_name="itens")
-    atividade = models.ForeignKey(Atividade, on_delete=models.CASCADE)
+    atividade = models.ForeignKey(Atividade, null=True, blank=True, on_delete=models.SET_NULL)
+    edt = models.CharField(max_length=50, default="")
+    nome = models.CharField(max_length=300, default="")
+    tipo = models.CharField(max_length=10, choices=TipoAtividade.choices, default=TipoAtividade.ATIVIDADE)
+    duracao = models.IntegerField(null=True, blank=True)
     inicio = models.DateField(null=True, blank=True)
     termino = models.DateField(null=True, blank=True)
     custo = models.DecimalField(max_digits=19, decimal_places=4, null=True, blank=True)
@@ -141,13 +157,15 @@ class LinhaBaseItem(models.Model):
 
     class Meta:
         db_table = "linha_base_item"
-        constraints = [models.UniqueConstraint(fields=["linha_base", "atividade"], name="item_linha_base_unico")]
+        ordering = ["id"]
+        constraints = [models.UniqueConstraint(fields=["linha_base", "edt"], name="item_linha_base_unico")]
 
 
 class DistribuicaoMensal(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     linha_base = models.ForeignKey(LinhaBase, on_delete=models.CASCADE, related_name="distribuicao")
-    atividade = models.ForeignKey(Atividade, on_delete=models.CASCADE)
+    atividade = models.ForeignKey(Atividade, null=True, blank=True, on_delete=models.SET_NULL)
+    edt = models.CharField(max_length=50, default="")
     mes = models.DateField()
     fisico_pct = models.DecimalField(max_digits=9, decimal_places=6)
     financeiro = models.DecimalField(max_digits=19, decimal_places=4)
@@ -155,5 +173,5 @@ class DistribuicaoMensal(models.Model):
     class Meta:
         db_table = "distribuicao_mensal"
         constraints = [
-            models.UniqueConstraint(fields=["linha_base", "atividade", "mes"], name="distribuicao_unica"),
+            models.UniqueConstraint(fields=["linha_base", "edt", "mes"], name="distribuicao_unica"),
         ]

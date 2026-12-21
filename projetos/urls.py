@@ -1,5 +1,7 @@
 from django.urls import include, path
 
+from cronograma import views_planeamento as plan
+
 from . import views
 
 app_name = "projetos"
@@ -10,4 +12,10 @@ urlpatterns = [
     path("<uuid:projeto_id>/membros/", views.adicionar_membro, name="adicionar_membro"),
     path("<uuid:projeto_id>/membros/<uuid:membro_id>/remover/", views.remover_membro, name="remover_membro"),
     path("<uuid:projeto_id>/cronograma/", include("cronograma.urls")),
+    path("<uuid:projeto_id>/eap/", plan.eap, name="eap"),
+    path("<uuid:projeto_id>/eap/importar/", plan.importar_dicionario, name="importar_dicionario"),
+    path("<uuid:projeto_id>/eap/<uuid:atividade_id>/", plan.dicionario, name="dicionario"),
+    path("<uuid:projeto_id>/custos/", plan.custos, name="custos"),
+    path("<uuid:projeto_id>/custos/importar/", plan.importar_custos, name="importar_custos"),
+    path("<uuid:projeto_id>/linha-de-base/", plan.linha_base, name="linha_base"),
 ]

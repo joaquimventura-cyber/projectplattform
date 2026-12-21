@@ -1,0 +1,186 @@
+"""Ecrãs da EAP e dicionário (02b/02d), do orçamento (03 Custos) e da linha de base."""
+
+import re
+
+from django.contrib import messages
+from django.http import Http404, HttpResponseForbidden
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_POST
+
+from contas.acesso import projeto_com_permissao
+from contas.permissoes import pode
+
+from . import planeamento
+from .excel_planeamento import ler_custos, ler_dicionario
+from .models import Atividade, LinhaBase
+from .planeamento import LinhaOrcamento
+
+TAMANHO_MAXIMO = 8 * 1024 * 1024
+
+
+def _acesso(request, projeto_id):
+    projeto, papeis = projeto_com_permissao(request.user, projeto_id, "ver_projeto")
+    return projeto, pode("editar_projeto", request.user.papel_org, papeis)
+
+
+def _ficheiro_valido(ficheiro) -> str:
+    if not ficheiro or ficheiro.size == 0:
+        return "Escolha um ficheiro Excel (.xlsx)."
+    if ficheiro.size > TAMANHO_MAXIMO:
+        return "O ficheiro tem mais de 8 MB."
+    if not re.search(r"\.(xlsx|xlsm)$", ficheiro.name, re.IGNORECASE):
+        return "Use um ficheiro .xlsx ou .xlsm (o formato antigo .xls não é suportado)."
+    return ""
+
+
+# ── EAP e dicionário ──
+
+def eap(request, projeto_id):
+    projeto, pode_editar = _acesso(request, projeto_id)
+    nos, raizes, resumo = planeamento.eap(projeto)
+    return render(request, "cronograma/eap.html", {
+        "projeto": projeto, "pode_editar": pode_editar, "nos": nos, "raizes": raizes, "resumo": resumo, "aba": "eap",
+    })
+
+
+def dicionario(request, projeto_id, atividade_id):
+    projeto, pode_editar = _acesso(request, projeto_id)
+    atividade = get_object_or_404(Atividade, id=atividade_id, projeto=projeto)
+    d = getattr(atividade, "dicionario", None)
+    if request.method == "POST":
+        if not pode_editar:
+            return HttpResponseForbidden("Sem permissão para editar o dicionário da EAP.")
+        planeamento.gravar_dicionario(atividade, {c: request.POST.get(c, "") for c in planeamento.CAMPOS_DICIONARIO})
+        messages.success(request, f"Dicionário de {atividade.edt} {atividade.nome} guardado.")
+        return redirect(reverse("projetos:eap", args=[projeto.id]) + f"#eap-{atividade.edt}")
+    return render(request, "cronograma/dicionario.html", {
+        "projeto": projeto, "pode_editar": pode_editar, "a": atividade, "d": d, "aba": "eap",
+        "classificacao": planeamento.classificacao(atividade), "estados": planeamento.ESTADOS_DICIONARIO,
+    })
+
+
+@require_POST
+def importar_dicionario(request, projeto_id):
+    projeto, pode_editar = _acesso(request, projeto_id)
+    if not pode_editar:
+        return HttpResponseForbidden("Sem permissão para editar o dicionário da EAP.")
+    ficheiro = request.FILES.get("ficheiro")
+    erro = _ficheiro_valido(ficheiro)
+    r = None if erro else ler_dicionario(ficheiro)
+    if r is not None and not r.ok:
+        erro = r.erro
+    if erro:
+        messages.error(request, erro)
+    else:
+        gravadas, em_falta = planeamento.importar_dicionario(projeto, r.linhas)
+        texto = f'Dicionário importado da folha "{r.folha}": {gravadas} pacotes actualizados.'
+        if em_falta:
+            texto += " Códigos sem tarefa no cronograma: " + ", ".join(e or "(vazio)" for e in em_falta[:10])
+            texto += "…" if len(em_falta) > 10 else "."
+        messages.success(request, texto)
+    return redirect("projetos:eap", projeto.id)
+
+
+# ── Orçamento ──
+
+def _resposta_custos(request, projeto, pode_editar, linhas, estado):
+    calc, totais = planeamento.calcular_orcamento(projeto, linhas)
+    return render(request, "cronograma/custos.html", {
+        "projeto": projeto, "pode_editar": pode_editar, "calc": calc, "totais": totais, "n": len(linhas),
+        "estado": estado, "categorias": planeamento.CATEGORIAS, "tecnicas": planeamento.TECNICAS, "aba": "custos",
+        "edts": [(a.edt, a.nome) for a in planeamento.atividades_ordenadas(projeto)],
+    })
+
+
+def custos(request, projeto_id):
+    projeto, pode_editar = _acesso(request, projeto_id)
+    estado = {"sujo": False, "mensagem": "", "ok": True, "importado": False}
+    if request.method != "POST":
+        return _resposta_custos(request, projeto, pode_editar, planeamento.carregar_orcamento(projeto), estado)
+    if not pode_editar:
+        return HttpResponseForbidden("Sem permissão para editar o orçamento.")
+    linhas = planeamento.ler_orcamento_do_formulario(request.POST)
+    acao = request.POST.get("acao", "")
+    estado["sujo"] = request.POST.get("sujo") == "1"
+    estado["importado"] = request.POST.get("importado") == "1"
+    nome, _, indice = acao.partition(":")
+    if acao == "adicionar":
+        if len(linhas) < planeamento.MAX_LINHAS_ORCAMENTO:
+            linhas.append(LinhaOrcamento())
+        estado["sujo"] = True
+    elif nome == "apagar" and indice.isdigit() and int(indice) < len(linhas):
+        del linhas[int(indice)]
+        estado["sujo"] = True
+    elif acao == "cancelar":
+        linhas, estado["sujo"], estado["importado"] = planeamento.carregar_orcamento(projeto), False, False
+    elif acao == "guardar":
+        ok, calc, _ = planeamento.guardar_orcamento(projeto, linhas)
+        if ok:
+            estado.update(sujo=False, importado=False, mensagem="Orçamento guardado.")
+            linhas = planeamento.carregar_orcamento(projeto)
+        else:
+            estado.update(ok=False, mensagem="Corrija os erros assinalados antes de guardar.")
+            linhas = [r.linha for r in calc]
+    return _resposta_custos(request, projeto, pode_editar, linhas, estado)
+
+
+@require_POST
+def importar_custos(request, projeto_id):
+    """Lê a folha "03 Custos" e mostra as linhas no ecrã para rever; só substitui o orçamento ao guardar."""
+    projeto, pode_editar = _acesso(request, projeto_id)
+    if not pode_editar:
+        return HttpResponseForbidden("Sem permissão para editar o orçamento.")
+    ficheiro = request.FILES.get("ficheiro")
+    erro = _ficheiro_valido(ficheiro)
+    r = None if erro else ler_custos(ficheiro)
+    if r is not None and not r.ok:
+        erro = r.erro
+    if erro:
+        estado = {"sujo": False, "mensagem": erro, "ok": False, "importado": False}
+        return _resposta_custos(request, projeto, True, planeamento.carregar_orcamento(projeto), estado)
+    linhas = [LinhaOrcamento(**{c: v[: planeamento.LIMITES_ORCAMENTO[c]] for c, v in l.items()
+                                if c in planeamento.LIMITES_ORCAMENTO})
+              for l in r.linhas[: planeamento.MAX_LINHAS_ORCAMENTO]]
+    estado = {"sujo": True, "importado": True, "ok": True,
+              "mensagem": f'{len(linhas)} linhas lidas da folha "{r.folha}". Reveja e carregue em “Guardar orçamento” '
+                          "para substituir o orçamento actual."}
+    return _resposta_custos(request, projeto, True, linhas, estado)
+
+
+# ── Linha de base ──
+
+def linha_base(request, projeto_id):
+    projeto, pode_editar = _acesso(request, projeto_id)
+    if request.method == "POST":
+        if not pode_editar:
+            return HttpResponseForbidden("Sem permissão para gravar a linha de base.")
+        acao = request.POST.get("acao", "")
+        if acao == "gravar":
+            aprovado_por = request.POST.get("aprovado_por", "").strip()
+            if not projeto.atividades.exists():
+                messages.error(request, "Grave primeiro o cronograma: a linha de base é uma fotografia dele.")
+            elif not aprovado_por:
+                messages.error(request, "Indique quem aprovou a linha de base.")
+            else:
+                lb = planeamento.gravar_linha_base(projeto, request.user, request.POST.get("motivo", ""), aprovado_por)
+                messages.success(request, f"Linha de base v{lb.versao} gravada e activa.")
+        elif acao.startswith("activar:"):
+            lb = projeto.linhas_base.filter(id=acao.partition(":")[2]).first() if len(acao) == 44 else None
+            if lb is None:
+                raise Http404
+            planeamento.activar_linha_base(projeto, lb)
+            messages.success(request, f"Linha de base v{lb.versao} passou a ser a activa.")
+        return redirect("projetos:linha_base", projeto.id)
+
+    versoes = list(projeto.linhas_base.all())
+    escolhida: LinhaBase | None = None
+    if v := request.GET.get("versao", ""):
+        escolhida = next((lb for lb in versoes if str(lb.versao) == v), None)
+    escolhida = escolhida or next((lb for lb in versoes if lb.ativa), None) or (versoes[0] if versoes else None)
+    ctx = {"projeto": projeto, "pode_editar": pode_editar, "versoes": versoes, "lb": escolhida, "aba": "linha_base",
+           "proxima": (versoes[0].versao + 1) if versoes else 1, "tem_cronograma": projeto.atividades.exists()}
+    if escolhida:
+        ctx["comparacao"], ctx["resumo"] = planeamento.comparar(projeto, escolhida)
+        ctx["meses"] = planeamento.meses_linha_base(escolhida)
+    return render(request, "cronograma/linha_base.html", ctx)

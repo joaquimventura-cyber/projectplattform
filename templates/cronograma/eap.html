@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block titulo %}EAP · {{ projeto.nome }}{% endblock %}
+{% block classe_main %}largo{% endblock %}
+{% block conteudo %}
+<header>
+  <p class="suave"><a href="{% url 'projetos:detalhe' projeto.id %}">{{ projeto.nome }}</a></p>
+  {% include "projetos/_abas.html" %}
+  <h1>02b · EAP — Estrutura Analítica do Projecto</h1>
+  <p class="suave">A EAP segue a estrutura EDT do <a href="{% url 'projetos:cronograma' projeto.id %}">cronograma</a>: para mudar a estrutura, edite e guarde o cronograma. Aqui preenche-se o dicionário de cada elemento.</p>
+</header>
+
+{% if not nos %}
+  <section class="cartao"><p class="suave">O cronograma ainda não tem tarefas gravadas. Crie ou importe o cronograma e carregue em “Guardar e calcular”.</p></section>
+{% else %}
+<section class="indicadores">
+  <div><span>Entregáveis nível 1</span><strong>{{ resumo.entregaveis_nivel1 }}</strong></div>
+  <div><span>Pacotes de trabalho</span><strong>{{ resumo.pacotes }}</strong></div>
+  <div><span>Custo dos pacotes ({{ projeto.moeda_projeto }})</span><strong>{{ resumo.custo_pacotes|floatformat:"2g" }}</strong></div>
+  <div><span>Dicionário preenchido</span><strong>{{ resumo.dicionario_pct }}%</strong></div>
+</section>
+
+<section class="cartao">
+  <h2>Árvore da EAP</h2>
+  <div class="rolar"><ul class="arvore-eap">{% for no in raizes %}{% include "cronograma/_no_eap.html" %}{% endfor %}</ul></div>
+  <p class="legenda"><span><i style="background:var(--azul)"></i>Entregável (resumo)</span><span><i style="background:var(--borda)"></i>Pacote de trabalho</span><span><i style="background:var(--ambar)"></i>Marco</span><span>Clique num elemento para abrir o dicionário.</span></p>
+</section>
+
+<section class="cartao">
+  <div class="linha-topo">
+    <h2>02d · Dicionário da EAP</h2>
+    {% if pode_editar %}
+    <form method="post" action="{% url 'projetos:importar_dicionario' projeto.id %}" enctype="multipart/form-data" class="em-linha">
+      {% csrf_token %}
+      <label class="botao">Importar do Excel (folha 02d)
+        <input class="sr-only" type="file" name="ficheiro" accept=".xlsx,.xlsm" onchange="this.form.submit()" aria-label="Importar dicionário da EAP do Excel">
+      </label>
+    </form>
+    {% endif %}
+  </div>
+  <div class="rolar">
+    <table class="lista">
+      <thead><tr><th>Código EAP</th><th>Elemento</th><th>Classificação</th><th style="text-align:right">Custo</th><th>Descrição / escopo</th><th>Critério de aceitação</th><th>Responsável</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for no in nos %}
+        <tr id="eap-{{ no.atividade.edt }}">
+          <td>{{ no.atividade.edt }}</td>
+          <td style="padding-left:{% widthratio no.nivel 1 14 %}px">{% if no.filhos %}<strong>{{ no.atividade.nome }}</strong>{% else %}{{ no.atividade.nome }}{% endif %}</td>
+          <td class="suave">{{ no.classificacao }}</td>
+          <td style="text-align:right;white-space:nowrap">{{ no.atividade.calc_custo|floatformat:"2g" }}</td>
+          <td>{{ no.dicionario.descricao|default:""|truncatechars:90 }}</td>
+          <td>{{ no.dicionario.criterio_aceitacao|default:""|truncatechars:60 }}</td>
+          <td>{{ no.dicionario.responsavel|default:"" }}</td>
+          <td>{{ no.dicionario.estado|default:"" }}</td>
+          <td><a href="{% url 'projetos:dicionario' projeto.id no.atividade.id %}">{% if pode_editar %}Editar{% else %}Ver{% endif %}</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="suave" style="font-size:.75rem">A importação lê a folha “02d Dicionário EAP” do template (Código EAP, Descrição, Entregável, Critério de aceitação, Responsável, Dependências, Premissas, Evidência, Status) e liga cada linha à tarefa com o mesmo código.</p>
+</section>
+{% endif %}
+{% endblock %}

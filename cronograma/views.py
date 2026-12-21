@@ -14,6 +14,7 @@ from django.http import HttpResponseForbidden
 from django.shortcuts import render
 from django.views.decorators.http import require_POST
 
+from calc import normalizar_edt
 from contas.acesso import projeto_com_permissao
 from contas.permissoes import pode
 
@@ -209,8 +210,11 @@ def importar(request, projeto_id):
             for k, c in enumerate(novas):
                 criada = ColunaCronograma.objects.create(projeto=projeto, nome=c.nome, tipo=c.tipo, ordem=ordem + k)
                 por_nome[c.nome.lower()] = str(criada.id)
+            # Tarefas com o mesmo EDT continuam a ser a mesma tarefa: mantém dicionário, custos e linha de base.
+            id_por_edt = {normalizar_edt(l.edt): l.id for l in linhas_bd}
             for l in r.linhas:
                 l.extras = {por_nome[n.lower()]: v for n, v in l.extras.items() if n.lower() in por_nome}
+                l.id = id_por_edt.pop(normalizar_edt(l.edt), "")
             partes = [f'{len(r.linhas)} tarefas lidas da folha "{r.folha}".']
             if novas:
                 partes.append("Colunas criadas: " + ", ".join(c.nome for c in novas) + ".")
