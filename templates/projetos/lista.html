@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<div class="linha-topo">
+  <h1>Projectos</h1>
+  <a class="botao primario" href="{% url 'projetos:novo' %}">Novo projecto</a>
+</div>
+{% if projetos %}
+<div class="cartao" style="padding:0">
+  <table class="lista">
+    <thead><tr><th>Projecto</th><th>Metodologia</th><th>Gerente</th><th>Moeda</th><th>Estado</th></tr></thead>
+    <tbody>
+    {% for p in projetos %}
+      <tr>
+        <td><a href="{% url 'projetos:detalhe' p.id %}"><strong>{{ p.nome }}</strong></a></td>
+        <td>{{ p.get_metodologia_display }}</td>
+        <td>{{ p.termo_abertura.gerente|default:"—" }}</td>
+        <td>{{ p.moeda_projeto }} → {{ p.moeda_reporte }}</td>
+        <td>{{ p.get_estado_display }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="suave">Ainda não há projectos. Comece por criar um e preencher o Termo de Abertura.</p>
+{% endif %}
+{% endblock %}

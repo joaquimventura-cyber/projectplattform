@@ -1,0 +1,29 @@
+<h2>Gráfico de Gantt</h2>
+{% if not gantt %}
+  <p class="suave">Guarde tarefas com duração para ver o gráfico.</p>
+{% else %}
+<div class="rolar">
+  <svg width="{{ gantt.largura }}" height="{{ gantt.altura }}" role="img" aria-label="Gráfico de Gantt" font-size="12">
+    {% for m in gantt.meses %}
+      <line x1="{{ m.x }}" x2="{{ m.x }}" y1="{{ gantt.topo }}" y2="{{ gantt.altura }}" stroke="#d4d4d8"/>
+      <text x="{{ m.tx }}" y="18" fill="#71717a">{{ m.rotulo }}</text>
+    {% endfor %}
+    {% for b in gantt.barras %}
+      <text x="{{ b.tx }}" y="{{ b.ty }}" fill="currentColor"{% if b.resumo %} font-weight="600"{% endif %}>{{ b.nome }}</text>
+      {% if b.tipo == "MARCO" %}
+        <path d="{{ b.marco }}" fill="#f59e0b"><title>{{ b.titulo }}</title></path>
+      {% elif b.tipo == "RESUMO" %}
+        <rect x="{{ b.x1 }}" y="{{ b.y9 }}" width="{{ b.larg }}" height="6" fill="#3f3f46"><title>{{ b.titulo }}</title></rect>
+      {% elif b.tipo %}
+        <rect x="{{ b.x1 }}" y="{{ b.y5 }}" width="{{ b.larg }}" height="15" rx="2" fill="{% if b.critica %}#fca5a5{% else %}#93c5fd{% endif %}"><title>{{ b.titulo }}</title></rect>
+        <rect x="{{ b.x1 }}" y="{{ b.y5 }}" width="{{ b.larg_pct }}" height="15" rx="2" fill="{% if b.critica %}#dc2626{% else %}#2563eb{% endif %}" pointer-events="none"/>
+      {% endif %}
+    {% endfor %}
+  </svg>
+</div>
+<p class="legenda">
+  <span><i style="background:#3b82f6"></i>Tarefa</span><span><i style="background:#ef4444"></i>Caminho crítico</span>
+  <span><i style="background:#3f3f46;height:.25rem"></i>Resumo</span><span style="color:#f59e0b">◆ Marco</span>
+  <span>Parte escura = % concluída</span>
+</p>
+{% endif %}

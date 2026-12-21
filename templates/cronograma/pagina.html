@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}Cronograma · {{ projeto.nome }}{% endblock %}
+{% block classe_main %}largo{% endblock %}
+{% block conteudo %}
+<header>
+  <a href="{% url 'projetos:detalhe' projeto.id %}">← {{ projeto.nome }}</a>
+  <h1>02 · Cronograma</h1>
+  <p class="suave">Datas em dias úteis pelo calendário do projecto. Predecessoras como no Excel: 2;3II+1;4TT-2.</p>
+</header>
+<section class="cartao">{% include "cronograma/_grelha.html" %}</section>
+<section class="cartao" id="gantt">{% include "cronograma/_gantt.html" %}</section>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block titulo %}{{ projeto.nome }} · Gestão de Projectos{% endblock %}
+{% block conteudo %}
+<header>
+  <p class="suave">{{ projeto.get_metodologia_display }} · {{ projeto.moeda_projeto }} → {{ projeto.moeda_reporte }}</p>
+  <h1>{{ projeto.nome }}</h1>
+  <p><a href="{% url 'projetos:cronograma' projeto.id %}"><strong>02 · Cronograma →</strong></a></p>
+</header>
+
+<section class="cartao">
+  <h2>01 · Termo de Abertura (TAP)</h2>
+  {% if not pode_editar %}<p class="avisos alerta">Só o gerente, o PMO ou o administrador podem editar o TAP. Está a ver em modo de leitura.</p>{% endif %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="grelha-form">
+      {% for campo in form_tap %}
+        {% if campo.widget_type == "textarea" %}{% include "_campo.html" with largo=1 %}{% else %}{% include "_campo.html" %}{% endif %}
+      {% endfor %}
+    </div>
+    {% if pode_editar %}<br><button class="primario" type="submit">Guardar TAP</button>{% endif %}
+  </form>
+</section>
+
+<section class="cartao" id="membros">
+  <h2>Membros do projecto</h2>
+  <ul class="membros">
+    {% for m, pode_remover in membros %}
+      <li>
+        <span><strong>{{ m.utilizador.nome }}</strong> · {{ m.get_papel_display }}
+          <span class="suave">· {{ m.utilizador.email }}{% if m.recebe_alertas %} · recebe alertas{% endif %}</span></span>
+        {% if pode_remover %}
+          <form method="post" action="{% url 'projetos:remover_membro' projeto.id m.id %}">{% csrf_token %}
+            <button class="ligacao perigo" type="submit">Remover</button></form>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  {% if form_membro %}
+  <form method="post" action="{% url 'projetos:adicionar_membro' projeto.id %}" class="em-linha">
+    {% csrf_token %}
+    {% include "_campo.html" with campo=form_membro.utilizador %}
+    {% include "_campo.html" with campo=form_membro.papel %}
+    <label style="font-size:.85rem">{{ form_membro.recebe_alertas }} Recebe alertas</label>
+    <button type="submit">Adicionar</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

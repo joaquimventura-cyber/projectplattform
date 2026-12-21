@@ -1,0 +1,153 @@
+<form id="grelha" method="post" action="{% url 'projetos:cronograma' projeto.id %}"
+      hx-post="{% url 'projetos:cronograma' projeto.id %}" hx-target="this" hx-swap="outerHTML" novalidate
+      onchange="this.elements.sujo.value = '1'">
+  {% csrf_token %}
+  <input type="hidden" name="n" value="{{ n }}">
+  <input type="hidden" name="sujo" value="{% if estado.sujo %}1{% else %}0{% endif %}">
+  <input type="hidden" name="importado" value="{% if estado.importado %}1{% else %}0{% endif %}">
+  <input type="hidden" name="painel" value="{% if estado.painel_colunas %}1{% else %}0{% endif %}">
+  {# Botão invisível: a tecla Enter num campo actualiza a tabela sem fazer outra acção. #}
+  <button type="submit" name="acao" value="atualizar" class="sr-only" tabindex="-1" aria-hidden="true">Actualizar</button>
+
+  {% if pode_editar %}
+  <div class="barra">
+    <button type="submit" name="acao" value="adicionar">+ Linha</button>
+    <label class="botao">Importar Excel
+      <input class="sr-only" type="file" name="ficheiro" accept=".xlsx,.xlsm" aria-label="Importar cronograma do Excel"
+             hx-post="{% url 'projetos:importar_cronograma' projeto.id %}" hx-encoding="multipart/form-data"
+             hx-target="#grelha" hx-swap="outerHTML" hx-trigger="change">
+    </label>
+    <button type="submit" name="acao" value="painel" aria-expanded="{% if estado.painel_colunas %}true{% else %}false{% endif %}">
+      {% if estado.painel_colunas %}Fechar colunas{% else %}+ Coluna / gerir colunas{% endif %}
+    </button>
+    <span class="so-ocupado suave">A processar…</span>
+    <span class="espaco"></span>
+    {% if estado.sujo %}
+      <button type="submit" name="acao" value="cancelar" class="ligacao">{% if estado.importado %}Cancelar importação{% else %}Desfazer alterações{% endif %}</button>
+      <span style="color:var(--ambar);font-size:.9rem">{% if estado.importado %}Importação por guardar{% else %}Alterações por guardar{% endif %}</span>
+    {% endif %}
+    <button type="submit" name="acao" value="guardar" class="primario">Guardar e calcular</button>
+  </div>
+
+  {% if estado.painel_colunas %}
+  <div class="painel-colunas">
+    <h3>Colunas personalizadas</h3>
+    {% if estado.erro_coluna %}<p class="erro" role="alert">{{ estado.erro_coluna }}</p>{% endif %}
+    {% for c in colunas %}
+      <div class="em-linha">
+        <input name="c-{{ c.id }}-nome" value="{{ c.nome }}" maxlength="60" aria-label="Nome da coluna {{ c.nome }}">
+        <select name="c-{{ c.id }}-tipo" aria-label="Tipo da coluna {{ c.nome }}">
+          {% for v, r in tipos_coluna %}<option value="{{ v }}"{% if v == c.tipo %} selected{% endif %}>{{ r }}</option>{% endfor %}
+        </select>
+        <input name="c-{{ c.id }}-opcoes" value="{{ c.opcoes|join:'; ' }}" placeholder="Opções da lista, separadas por ;" aria-label="Opções da coluna {{ c.nome }}" style="min-width:16rem">
+        <button type="submit" name="acao" value="coluna-editar:{{ c.id }}">Guardar</button>
+        <button type="submit" name="acao" value="coluna-mover:{{ c.id }}:-1" aria-label="Mover {{ c.nome }} para a esquerda"{% if forloop.first %} disabled{% endif %}>←</button>
+        <button type="submit" name="acao" value="coluna-mover:{{ c.id }}:1" aria-label="Mover {{ c.nome }} para a direita"{% if forloop.last %} disabled{% endif %}>→</button>
+        {% if estado.confirmar_coluna == c.id|stringformat:"s" %}
+          <button type="submit" name="acao" value="coluna-apagar:{{ c.id }}" class="perigo">Confirmar: apagar coluna e valores</button>
+          <button type="submit" name="acao" value="atualizar">Cancelar</button>
+        {% else %}
+          <button type="submit" name="acao" value="coluna-apagar-pedir:{{ c.id }}" class="perigo" aria-label="Apagar a coluna {{ c.nome }}">Apagar</button>
+        {% endif %}
+      </div>
+    {% empty %}
+      <p class="suave">Ainda não há colunas personalizadas.</p>
+    {% endfor %}
+    <div class="em-linha" style="border-top:1px solid var(--borda);padding-top:.5rem">
+      <input name="nc-nome" placeholder="Nome da nova coluna" maxlength="60" aria-label="Nome da nova coluna">
+      <select name="nc-tipo" aria-label="Tipo da nova coluna">
+        {% for v, r in tipos_coluna %}<option value="{{ v }}">{{ r }}</option>{% endfor %}
+      </select>
+      <input name="nc-opcoes" placeholder="Opções (só para lista), separadas por ;" aria-label="Opções da nova coluna" style="min-width:16rem">
+      <button type="submit" name="acao" value="coluna-criar">Acrescentar coluna</button>
+    </div>
+  </div>
+  {% endif %}
+  {% endif %}
+
+  {% if estado.mensagem %}
+    <p class="avisos {% if estado.mensagem_ok %}ok{% else %}erro{% endif %}" role="status">{{ estado.mensagem }}</p>
+  {% endif %}
+  {% if estado.erros or estado.avisos %}
+    <ul class="avisos alerta">
+      {% for e in estado.erros %}<li class="perigo">✖ {% if e.id_exibicao is not None %}ID {{ e.id_exibicao }}: {% endif %}{{ e.mensagem }}</li>{% endfor %}
+      {% for e in estado.avisos %}<li>⚠ {% if e.id_exibicao is not None %}ID {{ e.id_exibicao }}: {% endif %}{{ e.mensagem }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+
+  <div class="rolar">
+    <table class="crono" aria-label="Cronograma">
+      <thead>
+        <tr>
+          <th class="w-id">ID</th><th>EDT</th><th>Tarefa</th><th>Dur. (d)</th><th>Início mín.</th><th>Término inf.</th>
+          <th>Predecessoras</th><th>Recursos</th><th>Custo</th><th>% concl.</th><th>Marco</th>
+          {% for c in colunas %}<th class="pers" title="Coluna personalizada ({{ c.get_tipo_display|lower }})">{{ c.nome }}</th>{% endfor %}
+          <th class="calc">Início</th><th class="calc">Término</th><th class="calc">Dur.</th><th class="calc">Folga</th>
+          {% if pode_editar %}<th><span class="sr-only">Acções</span></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+      {% for f in filas %}
+        {% with l=f.l c=f.c i=f.i %}
+        <tr class="{{ f.classe }}{% if f.resumo %} resumo{% endif %}" data-id="{{ l.id_exibicao }}"{% if f.titulo %} title="{{ f.titulo }}"{% endif %}>
+          <td class="suave">{{ l.id_exibicao }}
+            <input type="hidden" name="l-{{ i }}-id" value="{{ l.id }}"><input type="hidden" name="l-{{ i }}-id_exibicao" value="{{ l.id_exibicao }}"></td>
+          {% if pode_editar %}
+          <td><input class="w-edt" name="l-{{ i }}-edt" value="{{ l.edt }}" aria-label="EDT da tarefa {{ l.id_exibicao }}"></td>
+          <td style="padding-left:{{ f.nivel_px }}px"><input class="w-nome" name="l-{{ i }}-nome" value="{{ l.nome }}" aria-label="Tarefa da tarefa {{ l.id_exibicao }}"></td>
+          <td><input class="w-num" name="l-{{ i }}-duracao_dias" value="{{ l.duracao_dias }}" inputmode="numeric" aria-label="Dur. (d) da tarefa {{ l.id_exibicao }}"></td>
+          <td><input class="w-data" type="date" name="l-{{ i }}-inicio_minimo" value="{{ l.inicio_minimo }}" aria-label="Início mín. da tarefa {{ l.id_exibicao }}"></td>
+          <td><input class="w-data" type="date" name="l-{{ i }}-termino_informado" value="{{ l.termino_informado }}" aria-label="Término inf. da tarefa {{ l.id_exibicao }}"></td>
+          <td><input class="w-pred" name="l-{{ i }}-predecessoras" value="{{ l.predecessoras }}" aria-label="Predecessoras da tarefa {{ l.id_exibicao }}"></td>
+          <td><input class="w-rec" name="l-{{ i }}-recursos" value="{{ l.recursos }}" aria-label="Recursos da tarefa {{ l.id_exibicao }}"></td>
+          <td><input class="w-custo" name="l-{{ i }}-custo" value="{{ l.custo }}" inputmode="decimal" aria-label="Custo da tarefa {{ l.id_exibicao }}"></td>
+          <td><input class="w-num" name="l-{{ i }}-pct_concluido" value="{{ l.pct_concluido }}" inputmode="decimal" aria-label="% concl. da tarefa {{ l.id_exibicao }}"></td>
+          <td style="text-align:center"><input type="checkbox" name="l-{{ i }}-marco"{% if l.marco %} checked{% endif %} aria-label="Marco da tarefa {{ l.id_exibicao }}"></td>
+          {% for col, valor in f.extras %}
+            <td>
+              {% if col.tipo == "LISTA" %}
+                <select class="w-extra" name="l-{{ i }}-x-{{ col.id }}" aria-label="{{ col.nome }} da tarefa {{ l.id_exibicao }}">
+                  <option value="">—</option>
+                  {% for o in col.opcoes %}<option value="{{ o }}"{% if o == valor %} selected{% endif %}>{{ o }}</option>{% endfor %}
+                  {% if valor and valor not in col.opcoes %}<option value="{{ valor }}" selected>{{ valor }} (removida)</option>{% endif %}
+                </select>
+              {% else %}
+                <input class="w-extra" name="l-{{ i }}-x-{{ col.id }}" value="{{ valor }}"{% if col.tipo == "DATA" %} type="date"{% elif col.tipo == "NUMERO" %} inputmode="decimal"{% endif %} aria-label="{{ col.nome }} da tarefa {{ l.id_exibicao }}">
+              {% endif %}
+            </td>
+          {% endfor %}
+          {% else %}
+          <td>{{ l.edt }}</td>
+          <td style="padding-left:{{ f.nivel_px }}px">{% if f.resumo %}<strong>{{ l.nome }}</strong>{% else %}{{ l.nome }}{% endif %}</td>
+          <td>{{ l.duracao_dias }}</td><td>{{ l.inicio_minimo }}</td><td>{{ l.termino_informado }}</td>
+          <td>{{ l.predecessoras }}</td><td>{{ l.recursos }}</td><td>{{ l.custo }}</td><td>{{ l.pct_concluido }}</td>
+          <td style="text-align:center">{% if l.marco %}◆{% endif %}</td>
+          {% for col, valor in f.extras %}<td>{{ valor }}</td>{% endfor %}
+          {% endif %}
+          <td class="calc{% if estado.sujo %} velho{% endif %}">{{ c.inicio|date:"d/m/Y" }}</td>
+          <td class="calc{% if estado.sujo %} velho{% endif %}">{{ c.termino|date:"d/m/Y" }}</td>
+          <td class="calc{% if estado.sujo %} velho{% endif %}">{% if c.duracao is not None %}{{ c.duracao }}{% endif %}</td>
+          <td class="calc{% if estado.sujo %} velho{% endif %}{% if c.critica %} folga0{% endif %}">{% if c.folga is not None %}{{ c.folga }}{% endif %}</td>
+          {% if pode_editar %}
+          <td class="accoes">
+            <button type="submit" name="acao" value="inserir:{{ i }}" title="Inserir tarefa abaixo" aria-label="Inserir abaixo da tarefa {{ l.id_exibicao }}">+ abaixo</button>
+            <button type="submit" name="acao" value="sub:{{ i }}" title="Acrescentar subtarefa" aria-label="Subtarefa da tarefa {{ l.id_exibicao }}">+ sub</button>
+            <button type="submit" name="acao" value="recuar:{{ i }}" title="Subir de nível" aria-label="Subir nível da tarefa {{ l.id_exibicao }}">←</button>
+            <button type="submit" name="acao" value="avancar:{{ i }}" title="Descer de nível" aria-label="Descer nível da tarefa {{ l.id_exibicao }}">→</button>
+            <button type="submit" name="acao" value="apagar:{{ i }}" class="perigo" title="Apagar tarefa e subtarefas" aria-label="Apagar tarefa {{ l.id_exibicao }}">✕</button>
+          </td>
+          {% endif %}
+        </tr>
+        {% endwith %}
+      {% empty %}
+        <tr><td colspan="20" class="suave" style="text-align:center;padding:1.5rem">Sem tarefas.{% if pode_editar %} Use “+ Linha” ou “Importar Excel” para começar.{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="suave" style="font-size:.75rem;margin-top:.5rem">
+    As colunas a cinzento são calculadas ao guardar. Linhas com folga 0 estão no caminho crítico. Uma tarefa com subtarefas é um resumo.
+    “Importar Excel” lê a folha “02 Cronograma” do template (Id, EDT, Nome da tarefa, Duração, datas, Predecessoras, Recursos, Marco,
+    % concluída e o custo informado da coluna BS); outras colunas que acrescentar na folha passam a colunas personalizadas.
+  </p>
+</form>

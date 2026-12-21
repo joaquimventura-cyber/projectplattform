@@ -1,0 +1,6 @@
+<div class="campo{% if largo %} largo{% endif %}">
+  <label for="{{ campo.id_for_label }}">{{ campo.label }}{% if campo.field.required %} <span class="perigo">*</span>{% endif %}</label>
+  {{ campo }}
+  {% if campo.help_text %}<p class="ajuda">{{ campo.help_text }}</p>{% endif %}
+  {% for e in campo.errors %}<p class="erro">{{ e }}</p>{% endfor %}
+</div>

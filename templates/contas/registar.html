@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}Criar organização · Gestão de Projectos{% endblock %}
+{% block conteudo %}
+<div class="cartao estreito">
+  <h1>Criar organização</h1>
+  <p class="suave">Fica como administrador e pode depois convidar a sua equipa.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for campo in form %}{% include "_campo.html" %}<br>{% endfor %}
+    <button class="primario" type="submit">Criar conta</button>
+  </form>
+  <p class="suave">Já tem conta? <a href="{% url 'entrar' %}">Entrar</a></p>
+</div>
+{% endblock %}
