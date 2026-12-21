@@ -10,7 +10,9 @@ from django.views.decorators.http import require_POST
 
 from contas.acesso import projeto_com_permissao
 from contas.permissoes import pode
+from projetos.models import Projeto
 
+from . import evm as evm_servico
 from . import planeamento
 from .excel_planeamento import ler_custos, ler_dicionario
 from .models import Atividade, LinhaBase
@@ -184,3 +186,37 @@ def linha_base(request, projeto_id):
         ctx["comparacao"], ctx["resumo"] = planeamento.comparar(projeto, escolhida)
         ctx["meses"] = planeamento.meses_linha_base(escolhida)
     return render(request, "cronograma/linha_base.html", ctx)
+
+
+# ── Controlo EVM ──
+
+def evm(request, projeto_id):
+    projeto, papeis = projeto_com_permissao(request.user, projeto_id, "ver_projeto")
+    pode_registar = pode("registar_evm", request.user.papel_org, papeis)
+    lb = evm_servico.linha_base_activa(projeto)
+    ctx = {"projeto": projeto, "pode_editar": pode_registar, "lb": lb, "aba": "evm",
+           "metodos": Projeto._meta.get_field("metodo_ev").choices}
+    if lb is None:
+        return render(request, "cronograma/evm.html", ctx)
+    lista = evm_servico.periodos(projeto, lb)
+    estado = {"mensagem": "", "ok": True}
+    if request.method == "POST":
+        if not pode_registar:
+            return HttpResponseForbidden("Sem permissão para registar o EVM.")
+        evm_servico.ler_formulario(request.POST, lista)
+        metodo = request.POST.get("metodo_ev")
+        if metodo in dict(ctx["metodos"]) and metodo != projeto.metodo_ev:
+            projeto.metodo_ev = metodo
+            projeto.save(update_fields=["metodo_ev"])
+        evm_servico.calcular(projeto, lb, lista)
+        if request.POST.get("acao") == "guardar":
+            if evm_servico.guardar(projeto, lista):
+                estado["mensagem"] = "Medições guardadas."
+            else:
+                estado.update(ok=False, mensagem="Corrija os números assinalados antes de guardar.")
+    lista, ultimo = evm_servico.calcular(projeto, lb, lista)
+    ctx.update(periodos=lista, ultimo=ultimo, estado=estado, bac=float(lb.custo_total),
+               avanco_cronograma=evm_servico.avanco_do_cronograma(projeto, lb),
+               grafico=evm_servico.curva_s(lista, float(lb.custo_total)),
+               pendentes=[p.numero for p in lista if p.calc and not p.calc.valido and p.calc.validacao != "Sem registro"])
+    return render(request, "cronograma/evm.html", ctx)

@@ -18,4 +18,5 @@ urlpatterns = [
     path("<uuid:projeto_id>/custos/", plan.custos, name="custos"),
     path("<uuid:projeto_id>/custos/importar/", plan.importar_custos, name="importar_custos"),
     path("<uuid:projeto_id>/linha-de-base/", plan.linha_base, name="linha_base"),
+    path("<uuid:projeto_id>/evm/", plan.evm, name="evm"),
 ]

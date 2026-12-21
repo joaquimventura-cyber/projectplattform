@@ -156,7 +156,8 @@ class TestEvm:
         assert m.spi == pytest.approx(0.8333, abs=1e-4)
         assert m.eac == pytest.approx(12000)
         assert m.vac == pytest.approx(-2000)
-        assert m.leitura == "Acima do custo e atrasado"
+        assert m.leitura == "Custo acima e atraso" and m.situacao == "critico"
+        assert m.acao_sugerida == "Priorizar tarefas críticas e rever os custos."
 
     def test_valida_acumulados_e_ultimo_valido(self):
         r = calcular_evm(10000, self.pv, [
@@ -164,14 +165,46 @@ class TestEvm:
             MedicaoEntrada(2, "EV_INFORMADO", 800, ev_informado=2000),
             MedicaoEntrada(3, "EV_INFORMADO", None, ev_informado=None),
         ])
-        assert r[0].leitura == "Custo e prazo dentro do plano"
-        assert (r[1].valido, r[1].validacao) == (False, "Valores acumulados não podem diminuir")
-        assert r[2].leitura == "Sem registro"
+        assert r[0].leitura == "Desempenho favorável"  # EV = PV e AC abaixo do EV
+        assert (r[1].valido, r[1].validacao) == (False, "AC acumulado diminuiu")
+        assert r[1].acao_sugerida == "Corrigir os campos assinalados no período."
+        assert (r[2].leitura, r[2].acao_sugerida, r[2].situacao) == ("Sem registro", "", "")
         assert ultimo_valido(r).periodo == 1
+
+    def test_validacoes_do_template(self):
+        def v(**k):
+            base = {"periodo": 1, "metodo": "AVANCO", "ac_acumulado": 100}
+            return calcular_evm(10000, self.pv, [MedicaoEntrada(**{**base, **k})])[0].validacao
+        assert v(avanco_validado_pct=None) == "Preencher avanço validado"
+        assert v(avanco_validado_pct=120) == "Avanço entre 0% e 100%"
+        assert v(metodo="EV_INFORMADO", ev_informado=None) == "Preencher EV"
+        assert v(metodo="EV_INFORMADO", ev_informado=-1) == "EV não pode ser negativo"
+        assert v(metodo="EV_INFORMADO", ev_informado=10001) == "EV superior ao BAC"
+        assert v(avanco_validado_pct=5, ac_acumulado=None) == "Preencher AC"
+        assert v(avanco_validado_pct=5, ac_acumulado=-1) == "AC não pode ser negativo"
+        assert v(periodo=9, avanco_validado_pct=5) == "Período fora do cronograma"
+        assert v(avanco_validado_pct=10, acao_manual="x") == "OK"
+
+    def test_leituras(self):
+        def leitura(pv, ev, ac):
+            r = calcular_evm(10000, [pv], [MedicaoEntrada(1, "EV_INFORMADO", ac, ev_informado=ev)])[0]
+            return r.leitura
+        assert leitura(1000, 1000, 1000) == "No custo e no prazo"
+        assert leitura(1000, 0, 0) == "Execução não iniciada"
+        assert leitura(0, 0, 0) == "Sem execução prevista"
+        assert leitura(1000, 0, 500) == "Custo sem valor agregado"
+        assert leitura(1000, 500, 0) == "AC zero: confirmar custo"
+        assert leitura(1000, 900, 800) == "Custo em linha; atraso"
+        assert leitura(1000, 1000, 1200) == "Custo acima; prazo em linha"
+        assert leitura(1000, 1000, 999) == "Pequeno desvio; acompanhar"
+        manual = calcular_evm(10000, [1000], [MedicaoEntrada(1, "AVANCO", 900, avanco_validado_pct=8,
+                                                             acao_manual="Renegociar fornecedor")])[0]
+        assert manual.acao_sugerida == "Renegociar fornecedor"
 
     def test_na_quando_ac_ou_pv_zero(self):
         [m] = calcular_evm(10000, [0], [MedicaoEntrada(1, "AVANCO", 0, avanco_validado_pct=0)])
         assert (m.cpi, m.spi, m.eac, m.vac, m.valido) == (None, None, None, None, True)
+        assert m.leitura == "Sem execução prevista"
 
 
 def test_situacao():
