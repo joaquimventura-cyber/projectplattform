@@ -27,9 +27,14 @@ Abra `/registar/` para criar a organização e o primeiro administrador.
 | `ruff check .` | Lint |
 | `python manage.py makemigrations` | Gera migrações depois de mudar os modelos |
 | `python manage.py collectstatic` | Prepara CSS e JS para produção |
+| `python manage.py enviar_alertas` | Envia os alertas críticos do dia (agendar uma vez por dia) |
 
 Em produção: `DJANGO_DEBUG=0`, `DJANGO_SECRET_KEY` longa e aleatória, `DJANGO_ALLOWED_HOSTS`,
 `DATABASE_URL` com `?sslmode=require` no Supabase, e `gunicorn plataforma.wsgi`.
+
+Alertas por e-mail: defina `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`,
+`DEFAULT_FROM_EMAIL` e `PLATAFORMA_URL` (ver `.env.example`) e agende `python manage.py enviar_alertas`
+uma vez por dia (cron, por exemplo `0 7 * * *`). Sem `EMAIL_HOST` os e-mails só aparecem no registo.
 
 ## Estrutura
 
@@ -48,6 +53,9 @@ cronograma/    atividades, dependências, colunas personalizadas, EAP, custos e 
   servico.py           validar, calcular e gravar o cronograma
   excel.py             importar a folha "02 Cronograma" do template
   gantt.py             Gantt em SVG
+  planeamento.py       EAP, dicionário, orçamento e linha de base
+  evm.py               medições EVM contra a linha de base e curva S
+  painel.py            indicadores, metas, situação e envio dos alertas
 templates/     páginas (Django templates)
 static/        CSS e htmx
 ```
@@ -56,7 +64,7 @@ static/        CSS e htmx
 
 Feito: login e permissões por papel, organização e convites, membros do projecto, TAP, cronograma
 editável (linhas e colunas personalizadas, predecessoras como no Excel, cálculo de datas, folga e
-caminho crítico, Gantt) e importação do cronograma a partir do Excel.
+caminho crítico, Gantt) com importação do Excel, EAP e dicionário, orçamento, linha de base,
+controlo EVM e painel de controlo com alertas por e-mail.
 
-Próximas entregas do MVP: EAP e dicionário, custos e linha de base, físico-financeiro, controle EVM,
-painel com alertas por e-mail, dashboard.
+Próxima entrega do MVP: dashboard. Fase 2: ágil (Scrum/Kanban), riscos, marcos, encerramento, portfólio.

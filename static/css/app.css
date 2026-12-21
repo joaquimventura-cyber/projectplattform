@@ -137,3 +137,9 @@ table.lista tr.escolhida { background: color-mix(in srgb, var(--azul) 8%, transp
 .leitura.critico span, .chip.critico, .chip.erro { color: var(--vermelho); }
 .chip { font-weight: 600; font-size: .8rem; }
 table.evm .num { text-align: right; }
+/* Painel de controlo */
+table.painel tr.inactivo td { opacity: .5; }
+table.painel td { vertical-align: top; }
+pre.email { background: var(--calc); border: 1px solid var(--borda); border-radius: .375rem; padding: .75rem 1rem; white-space: pre-wrap; font: .85rem/1.5 ui-monospace, monospace; }
+ul.membros label { display: flex; gap: .5rem; align-items: center; }
+ul.membros input[type=checkbox] { width: auto; }

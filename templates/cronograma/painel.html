@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block titulo %}Painel e alertas · {{ projeto.nome }}{% endblock %}
+{% block classe_main %}largo{% endblock %}
+{% block conteudo %}
+<header>
+  <p class="suave"><a href="{% url 'projetos:detalhe' projeto.id %}">{{ projeto.nome }}</a></p>
+  {% include "projetos/_abas.html" %}
+  <h1>Painel de controlo e alertas</h1>
+  <p class="suave">Metodologia {{ projeto.get_metodologia_display|lower }} · data de referência {{ hoje|date:"d/m/Y" }}. Os indicadores críticos com alerta activo são enviados por e-mail uma vez por dia aos destinatários escolhidos.</p>
+</header>
+
+<section class="indicadores">
+  <div><span>Alertas disparados</span><strong class="{% if disparados %}perigo{% endif %}">{{ disparados|length }}</strong><small>{% for l in disparados %}{{ l.indicador.nome }}{% if not forloop.last %}; {% endif %}{% empty %}Nenhum indicador crítico{% endfor %}</small></div>
+  {% for l in linhas %}{% if l.indicador.codigo == "CPI" or l.indicador.codigo == "SPI" %}
+  <div><span>{{ l.indicador.nome }}</span><strong>{{ l.valor_txt }}</strong><small class="chip {{ l.classe }}">{{ l.situacao }}</small></div>
+  {% endif %}{% endfor %}
+  <div><span>Destinatários</span><strong>{{ destinatarios|length }}</strong><small>{{ destinatarios|join:", "|default:"Ninguém escolhido" }}</small></div>
+</section>
+
+{% if erros %}<ul class="avisos erro">{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+
+<form method="post">
+{% csrf_token %}
+<section class="cartao">
+  <h2>Indicadores, metas e alertas</h2>
+  {% if not pode_editar %}<p class="avisos alerta">Só o gerente, o PMO ou o administrador podem mudar metas e alertas.</p>{% endif %}
+  <div class="rolar">
+  <table class="lista painel">
+    <thead><tr><th>Indicador</th><th>Aplica-se a</th><th title="↑ maior é melhor; ↓ menor é melhor">Melhor</th><th>Meta</th><th>Limite crítico</th><th class="num">Valor actual</th><th>Situação</th><th>Alerta por e-mail</th><th>Disparado</th><th>O que mede</th></tr></thead>
+    <tbody>
+    {% for l in linhas %}
+      <tr class="{% if not l.aplica %}inactivo{% endif %}">
+        <td><strong>{{ l.indicador.nome }}</strong></td>
+        <td class="suave">{{ l.aplica_txt }}</td>
+        <td>{% if l.indicador.sentido == "MAIOR_MELHOR" %}↑{% else %}↓{% endif %}</td>
+        {% if pode_editar %}
+        <td><input class="w-num" name="i-{{ l.indicador.codigo }}-meta" value="{{ l.meta_form }}" inputmode="decimal" aria-label="Meta de {{ l.indicador.nome }}"></td>
+        <td><input class="w-num" name="i-{{ l.indicador.codigo }}-limite" value="{{ l.limite_form }}" inputmode="decimal" aria-label="Limite crítico de {{ l.indicador.nome }}"></td>
+        {% else %}
+        <td>{{ l.meta_txt }}</td><td>{{ l.limite_txt }}</td>
+        {% endif %}
+        <td class="num"><strong>{% if l.aplica %}{{ l.valor_txt }}{% else %}n.a.{% endif %}</strong></td>
+        <td>{% if l.classe %}<span class="chip {{ l.classe }}"><span aria-hidden="true">{% if l.classe == "ok" %}●{% elif l.classe == "critico" %}▲{% else %}■{% endif %}</span> {{ l.situacao }}</span>{% else %}<span class="suave">{{ l.situacao }}</span>{% endif %}</td>
+        <td style="text-align:center"><input type="checkbox" name="i-{{ l.indicador.codigo }}-alerta" aria-label="Alerta por e-mail para {{ l.indicador.nome }}"{% if l.meta.alerta_email %} checked{% endif %}{% if not pode_editar %} disabled{% endif %}></td>
+        <td>{% if l.disparado %}<strong class="perigo">ALERTA</strong>{% else %}<span class="suave">—</span>{% endif %}</td>
+        <td class="suave" style="min-width:16rem">{{ l.indicador.descricao }}{% if l.nota %}<br><em>{{ l.nota }}</em>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="suave" style="font-size:.75rem">Situação: OK quando a meta é atingida; Crítico no limite crítico ou além; Atenção entre os dois. Percentagens em % (−10 = −10%). Um alerta dispara quando o indicador se aplica à metodologia, tem o alerta activo e está Crítico.</p>
+</section>
+
+<section class="cartao">
+  <h2>Quem recebe os alertas</h2>
+  <ul class="membros">
+    {% for m in membros %}
+      <li><label><input type="checkbox" name="m-{{ m.id }}-alertas"{% if m.recebe_alertas %} checked{% endif %}{% if not pode_editar %} disabled{% endif %}>
+        <strong>{{ m.utilizador.nome }}</strong> · {{ m.get_papel_display }} <span class="suave">· {{ m.utilizador.email }}{% if not m.utilizador.is_active %} · conta desactivada{% endif %}</span></label></li>
+    {% endfor %}
+  </ul>
+  <div class="campo"><label for="emails_extra">Outros destinatários (fora da plataforma), separados por ;</label>
+    <textarea id="emails_extra" name="emails_extra" rows="2"{% if not pode_editar %} disabled{% endif %}>{% if dados %}{{ dados.emails_extra }}{% else %}{{ projeto.alertas_emails_extra }}{% endif %}</textarea></div>
+  {% if pode_editar %}<br><button class="primario" type="submit" name="acao" value="guardar">Guardar configuração</button>{% endif %}
+</section>
+</form>
+
+<section class="cartao">
+  <div class="linha-topo">
+    <h2>E-mail de alerta de hoje</h2>
+    {% if pode_editar %}<form method="post">{% csrf_token %}<button type="submit" name="acao" value="enviar"{% if not disparados %} disabled title="Não há alertas críticos"{% endif %}>Enviar alertas agora</button></form>{% endif %}
+  </div>
+  {% if not email_configurado %}<p class="avisos alerta">O servidor de e-mail ainda não está configurado (EMAIL_HOST): os e-mails ficam só no registo do servidor. Configure-o na instalação para os alertas chegarem às caixas de correio.</p>{% endif %}
+  <p class="suave">Para: {{ destinatarios|join:"; "|default:"—" }}</p>
+  <p><strong>{{ assunto }}</strong></p>
+  <pre class="email">{{ corpo }}</pre>
+  <p class="suave" style="font-size:.75rem">O envio automático corre uma vez por dia (comando <code>enviar_alertas</code>). Cada indicador só é enviado uma vez por data, mesmo que use também o botão.</p>
+</section>
+
+<section class="cartao">
+  <h2>Alertas enviados</h2>
+  {% if historico %}
+  <table class="lista">
+    <thead><tr><th>Data</th><th>Indicador</th><th class="num">Valor</th><th>Situação</th><th>Destinatários</th></tr></thead>
+    <tbody>{% for a in historico %}<tr><td>{{ a.data|date:"d/m/Y" }}</td><td>{{ a.indicador.nome }}</td><td class="num">{{ a.valor|floatformat:2 }}</td><td>{{ a.situacao }}</td><td class="suave">{{ a.destinatarios }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="suave">Ainda não foi enviado nenhum alerta.</p>{% endif %}
+</section>
+{% endblock %}

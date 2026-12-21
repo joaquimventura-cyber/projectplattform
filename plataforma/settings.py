@@ -128,3 +128,23 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Importação de cronogramas em Excel (o template tem ~700 KB).
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+
+# E-mail dos alertas. Sem EMAIL_HOST as mensagens são só escritas na consola (desenvolvimento).
+_EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+MAILERS = {
+    "default": {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {
+            "host": _EMAIL_HOST,
+            "port": int(os.environ.get("EMAIL_PORT", "587")),
+            "username": os.environ.get("EMAIL_HOST_USER", ""),
+            "password": os.environ.get("EMAIL_HOST_PASSWORD", ""),
+            "use_tls": os.environ.get("EMAIL_USE_TLS", "1") == "1",
+            "timeout": 20,
+        },
+    } if _EMAIL_HOST else {"BACKEND": "django.core.mail.backends.console.EmailBackend"},
+}
+EMAIL_CONFIGURADO = bool(_EMAIL_HOST)
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Gestão de Projectos <alertas@localhost>")
+# Endereço público da plataforma, para as ligações nos e-mails (ex.: https://projectos.exemplo.com).
+PLATAFORMA_URL = os.environ.get("PLATAFORMA_URL", "http://localhost:8000").rstrip("/")

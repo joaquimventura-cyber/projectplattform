@@ -2,6 +2,7 @@
 
 import re
 
+from django.conf import settings
 from django.contrib import messages
 from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
@@ -13,6 +14,7 @@ from contas.permissoes import pode
 from projetos.models import Projeto
 
 from . import evm as evm_servico
+from . import painel as painel_servico
 from . import planeamento
 from .excel_planeamento import ler_custos, ler_dicionario
 from .models import Atividade, LinhaBase
@@ -220,3 +222,41 @@ def evm(request, projeto_id):
                grafico=evm_servico.curva_s(lista, float(lb.custo_total)),
                pendentes=[p.numero for p in lista if p.calc and not p.calc.valido and p.calc.validacao != "Sem registro"])
     return render(request, "cronograma/evm.html", ctx)
+
+
+# ── Painel de controlo e alertas ──
+
+def painel(request, projeto_id):
+    projeto, papeis = projeto_com_permissao(request.user, projeto_id, "ver_projeto")
+    pode_configurar = pode("configurar_alertas", request.user.papel_org, papeis)
+    erros: list[str] = []
+    if request.method == "POST":
+        if not pode_configurar:
+            return HttpResponseForbidden("Sem permissão para configurar os alertas.")
+        acao = request.POST.get("acao")
+        if acao == "guardar":
+            erros = painel_servico.guardar_configuracao(projeto, request.POST, painel_servico.calcular(projeto))
+            if not erros:
+                messages.success(request, "Configuração do painel guardada.")
+                return redirect("projetos:painel", projeto.id)
+        elif acao == "enviar":
+            r = painel_servico.enviar_alertas(projeto)
+            (messages.success if r.enviado else messages.warning)(request, r.texto)
+            return redirect("projetos:painel", projeto.id)
+    hoje = painel_servico.data_referencia(projeto)
+    linhas = painel_servico.calcular(projeto, hoje)
+    if erros:  # mostra o que foi escrito, para corrigir
+        for l in linhas:
+            l._meta_form = request.POST.get(f"i-{l.indicador.codigo}-meta", "")
+            l._limite_form = request.POST.get(f"i-{l.indicador.codigo}-limite", "")
+            l.meta.alerta_email = request.POST.get(f"i-{l.indicador.codigo}-alerta") == "on"
+    assunto, corpo = painel_servico.mensagem(projeto, linhas, hoje)
+    return render(request, "cronograma/painel.html", {
+        "projeto": projeto, "pode_editar": pode_configurar, "aba": "painel", "linhas": linhas, "hoje": hoje,
+        "disparados": [l for l in linhas if l.disparado], "erros": erros,
+        "membros": projeto.membros.select_related("utilizador").order_by("utilizador__nome"),
+        "destinatarios": painel_servico.destinatarios(projeto), "assunto": assunto, "corpo": corpo,
+        "historico": projeto.alertas.select_related("indicador").order_by("-data", "indicador__codigo")[:30],
+        "email_configurado": settings.EMAIL_CONFIGURADO,
+        "dados": request.POST if erros else None,
+    })
