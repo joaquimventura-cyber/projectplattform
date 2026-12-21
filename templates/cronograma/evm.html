@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block titulo %}Controlo EVM · {{ projeto.nome }}{% endblock %}
+{% block classe_main %}largo{% endblock %}
+{% block conteudo %}
+<header>
+  <p class="suave"><a href="{% url 'projetos:detalhe' projeto.id %}">{{ projeto.nome }}</a></p>
+  {% include "projetos/_abas.html" %}
+  <h1>07 · Controlo EVM</h1>
+  <p class="suave">Registe no fim de cada mês o custo real acumulado (AC) e o trabalho realizado (avanço validado ou EV). Os indicadores comparam com a linha de base activa. Valores em {{ projeto.moeda_projeto }}, acumulados desde o início.</p>
+</header>
+
+{% if not lb %}
+  <section class="cartao"><p>O EVM mede-se contra a linha de base. <a href="{% url 'projetos:linha_base' projeto.id %}">Grave primeiro a linha de base</a> a partir do cronograma.</p></section>
+{% else %}
+<div id="evm">
+<form method="post" action="{% url 'projetos:evm' projeto.id %}" hx-post="{% url 'projetos:evm' projeto.id %}"
+      hx-target="#evm" hx-select="#evm" hx-swap="outerHTML" novalidate>
+  {% csrf_token %}
+  <button type="submit" name="acao" value="calcular" class="sr-only" tabindex="-1" aria-hidden="true">Calcular</button>
+
+  <section class="indicadores">
+    <div><span>BAC (linha de base v{{ lb.versao }})</span><strong>{{ bac|floatformat:"2g" }}</strong></div>
+    {% if ultimo %}
+    <div><span>Último período válido</span><strong>{{ ultimo.periodo }}</strong><small>fim de {% for p in periodos %}{% if p.numero == ultimo.periodo %}{{ p.fim|date:"d/m/Y" }}{% endif %}{% endfor %}</small></div>
+    <div><span>CPI (custo)</span><strong>{% if ultimo.cpi is not None %}{{ ultimo.cpi|floatformat:2 }}{% else %}n.a.{% endif %}</strong><small>CV {{ ultimo.cv|floatformat:"2g" }}</small></div>
+    <div><span>SPI (prazo)</span><strong>{% if ultimo.spi is not None %}{{ ultimo.spi|floatformat:2 }}{% else %}n.a.{% endif %}</strong><small>SV {{ ultimo.sv|floatformat:"2g" }}</small></div>
+    <div><span>EAC (BAC / CPI)</span><strong>{% if ultimo.eac is not None %}{{ ultimo.eac|floatformat:"2g" }}{% else %}n.a.{% endif %}</strong><small>VAC {% if ultimo.vac is not None %}{{ ultimo.vac|floatformat:"2g" }}{% else %}n.a.{% endif %}</small></div>
+    {% else %}
+    <div><span>Último período válido</span><strong>—</strong><small>Ainda não há medições completas.</small></div>
+    {% endif %}
+  </section>
+  {% if ultimo %}
+    <p class="leitura {{ ultimo.situacao }}" role="status"><span aria-hidden="true">{% if ultimo.situacao == "ok" %}●{% elif ultimo.situacao == "critico" %}▲{% else %}■{% endif %}</span>
+      <strong>{{ ultimo.leitura }}.</strong> {{ ultimo.acao_sugerida }}</p>
+  {% endif %}
+  {% if pendentes %}<p class="avisos alerta">Períodos com dados por completar ou a corrigir: {{ pendentes|join:", " }}. O resumo usa só o último período válido.</p>{% endif %}
+
+  {% if grafico %}
+  <section class="cartao">
+    <h2>Curva S: PV × EV × AC</h2>
+    <div class="legenda-grafico" aria-hidden="true">
+      <span><i class="s1"></i>PV planeado</span><span><i class="s2"></i>EV realizado</span><span><i class="s3"></i>AC custo real</span><span><i class="bac"></i>BAC</span>
+    </div>
+    <div class="rolar">
+    <svg class="curva-s" viewBox="0 0 {{ grafico.largura }} {{ grafico.altura }}" role="img" aria-label="Curva S acumulada: valor planeado, valor agregado e custo real por mês">
+      {% for g in grafico.grelha %}
+        <line x1="{{ grafico.esq }}" x2="{{ grafico.dir }}" y1="{{ g.y }}" y2="{{ g.y }}" class="grelha"/>
+        <text x="{{ grafico.esq|add:'-6' }}" y="{{ g.y }}" dy="4" text-anchor="end" class="eixo">{{ g.rotulo }}</text>
+      {% endfor %}
+      {% for r in grafico.rotulos_x %}<text x="{{ r.x }}" y="{{ grafico.rotulo_x_y }}" text-anchor="middle" class="eixo">{{ r.texto }}</text>{% endfor %}
+      <line x1="{{ grafico.esq }}" x2="{{ grafico.dir }}" y1="{{ grafico.bac_y }}" y2="{{ grafico.bac_y }}" class="bac"/>
+      <polyline points="{{ grafico.pv }}" class="linha s1"/>
+      {% if grafico.ev %}<polyline points="{{ grafico.ev }}" class="linha s2"/>{% endif %}
+      {% if grafico.ac %}<polyline points="{{ grafico.ac }}" class="linha s3"/>{% endif %}
+      {% for p in grafico.pontos_ev %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="4" class="ponto s2"/>{% endfor %}
+      {% for p in grafico.pontos_ac %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="4" class="ponto s3"/>{% endfor %}
+      {% for r in grafico.rotulos %}<text x="{{ r.x }}" y="{{ r.y }}" class="rotulo-fim">{{ r.nome }}</text>{% endfor %}
+      {% for c in grafico.colunas %}
+        <rect x="{{ c.x }}" y="0" width="{{ c.largura }}" height="{{ grafico.base }}" class="alvo"><title>{{ c.p.mes|date:"m/Y" }} (período {{ c.p.numero }})
+PV {{ c.p.pv|floatformat:"2g" }}{% if c.p.calc.valido %}
+EV {{ c.p.calc.ev|floatformat:"2g" }}
+AC {{ c.p.calc.ac|floatformat:"2g" }}
+CPI {% if c.p.calc.cpi is not None %}{{ c.p.calc.cpi|floatformat:2 }}{% else %}n.a.{% endif %} · SPI {% if c.p.calc.spi is not None %}{{ c.p.calc.spi|floatformat:2 }}{% else %}n.a.{% endif %}{% endif %}</title></rect>
+      {% endfor %}
+    </svg>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="cartao">
+    <div class="barra">
+      <label for="metodo_ev">Método do EV</label>
+      <select id="metodo_ev" name="metodo_ev" style="width:auto" {% if not pode_editar %}disabled{% endif %}
+              hx-post="{% url 'projetos:evm' projeto.id %}" hx-trigger="change" hx-target="#evm" hx-select="#evm" hx-swap="outerHTML">
+        {% for v, r in metodos %}<option value="{{ v }}"{% if v == projeto.metodo_ev %} selected{% endif %}>{{ r }}</option>{% endfor %}
+      </select>
+      {% if avanco_cronograma is not None and projeto.metodo_ev == "AVANCO" %}<span class="suave">Avanço do cronograma ponderado pelo custo: <strong>{{ avanco_cronograma|floatformat:2 }}%</strong> (sugestão; o avanço validado é o trabalho aceite)</span>{% endif %}
+      <span class="so-ocupado suave">A calcular…</span>
+      <span class="espaco"></span>
+      {% if pode_editar %}<button type="submit" name="acao" value="guardar" class="primario">Guardar medições</button>{% endif %}
+    </div>
+    {% if estado.mensagem %}<p class="avisos {% if estado.ok %}ok{% else %}erro{% endif %}" role="status">{{ estado.mensagem }}</p>{% endif %}
+    <div class="rolar">
+    <table class="crono evm" aria-label="Medições EVM por período">
+      <thead><tr>
+        <th>Período</th><th>Mês</th><th class="calc">PV acum.</th><th>AC acum.</th>
+        <th>{% if projeto.metodo_ev == "AVANCO" %}Avanço validado %{% else %}EV informado{% endif %}</th>
+        <th class="calc">EV acum.</th><th class="calc">CV</th><th class="calc">SV</th><th class="calc">CPI</th><th class="calc">SPI</th>
+        <th class="calc">Leitura executiva</th><th class="calc">Acção sugerida</th><th class="calc">EAC</th><th class="calc">VAC</th><th>Acção manual (opcional)</th>
+      </tr></thead>
+      <tbody>
+      {% for p in periodos %}{% with c=p.calc %}
+        <tr class="{% if c.situacao == 'erro' or p.erros %}com-erro{% endif %}">
+          <td>{{ p.numero }}</td><td>{{ p.mes|date:"m/Y" }}</td>
+          <td class="calc num">{{ p.pv|floatformat:"2g" }}</td>
+          {% if pode_editar %}
+          <td><input class="w-custo" name="p-{{ p.numero }}-ac" value="{{ p.ac }}" inputmode="decimal" aria-label="AC acumulado do período {{ p.numero }}"></td>
+          <td>{% if projeto.metodo_ev == "AVANCO" %}<input class="w-num" name="p-{{ p.numero }}-avanco" value="{{ p.avanco }}" inputmode="decimal" aria-label="Avanço validado do período {{ p.numero }}"><input type="hidden" name="p-{{ p.numero }}-ev" value="{{ p.ev }}">
+              {% else %}<input class="w-custo" name="p-{{ p.numero }}-ev" value="{{ p.ev }}" inputmode="decimal" aria-label="EV informado do período {{ p.numero }}"><input type="hidden" name="p-{{ p.numero }}-avanco" value="{{ p.avanco }}">{% endif %}</td>
+          {% else %}
+          <td>{{ p.ac }}</td><td>{% if projeto.metodo_ev == "AVANCO" %}{{ p.avanco }}{% else %}{{ p.ev }}{% endif %}</td>
+          {% endif %}
+          <td class="calc num">{{ c.ev|floatformat:"2g" }}</td>
+          <td class="calc num{% if c.cv < 0 %} perigo{% endif %}">{% if c.valido %}{{ c.cv|floatformat:"2g" }}{% endif %}</td>
+          <td class="calc num{% if c.sv < 0 %} perigo{% endif %}">{% if c.valido %}{{ c.sv|floatformat:"2g" }}{% endif %}</td>
+          <td class="calc num">{% if c.valido %}{% if c.cpi is not None %}{{ c.cpi|floatformat:2 }}{% else %}n.a.{% endif %}{% endif %}</td>
+          <td class="calc num">{% if c.valido %}{% if c.spi is not None %}{{ c.spi|floatformat:2 }}{% else %}n.a.{% endif %}{% endif %}</td>
+          <td class="calc">{% if c.validacao != "Sem registro" %}<span class="chip {{ c.situacao }}">{{ c.leitura }}</span>{% else %}<span class="suave">Sem registo</span>{% endif %}{% for e in p.erros %}<br><span class="perigo">{{ e }}</span>{% endfor %}</td>
+          <td class="calc" style="white-space:normal;min-width:14rem">{{ c.acao_sugerida }}</td>
+          <td class="calc num">{% if c.valido %}{% if c.eac is not None %}{{ c.eac|floatformat:"2g" }}{% else %}n.a.{% endif %}{% endif %}</td>
+          <td class="calc num">{% if c.valido %}{% if c.vac is not None %}{{ c.vac|floatformat:"2g" }}{% else %}n.a.{% endif %}{% endif %}</td>
+          <td>{% if pode_editar %}<input class="w-rec" name="p-{{ p.numero }}-acao" value="{{ p.acao }}" aria-label="Acção manual do período {{ p.numero }}">{% else %}{{ p.acao }}{% endif %}</td>
+        </tr>
+      {% endwith %}{% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="suave" style="font-size:.75rem;margin-top:.5rem">
+      PV = valor planeado da linha de base · EV = {% if projeto.metodo_ev == "AVANCO" %}BAC × avanço validado{% else %}valor agregado informado{% endif %} · AC = custo real.
+      CV = EV − AC · SV = EV − PV · CPI = EV / AC · SPI = EV / PV · EAC = BAC / CPI · VAC = BAC − EAC.
+      CPI ou SPI abaixo de 1 é desfavorável. O SPI não mede dias de atraso: veja também o caminho crítico. Prima Enter num campo para recalcular sem guardar.
+    </p>
+  </section>
+</form>
+</div>
+{% endif %}
+{% endblock %}

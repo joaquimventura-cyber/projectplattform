@@ -116,3 +116,24 @@ table.comparacao td { white-space: nowrap; }
 table.comparacao tr.resumo td { font-weight: 600; }
 table.lista tr.escolhida { background: color-mix(in srgb, var(--azul) 8%, transparent); }
 .etiqueta { font-size: .7rem; background: var(--verde); color: #fff; border-radius: 1rem; padding: .05rem .5rem; }
+/* Controlo EVM: cores das séries (paleta validada para daltonismo; rótulos directos e tabela ao lado) */
+:root { --s1: #257de0; --s2: #f47230; --s3: #00b894; }
+@media (prefers-color-scheme: dark) { :root { --s1: #338ced; --s2: #e76624; --s3: #00a888; } }
+.curva-s { width: 100%; max-width: 64rem; min-width: 36rem; height: auto; display: block; }
+.curva-s .grelha { stroke: var(--borda); stroke-width: 1; }
+.curva-s .eixo { fill: var(--suave); font-size: 11px; font-variant-numeric: tabular-nums; }
+.curva-s .bac { stroke: var(--suave); stroke-width: 1; stroke-dasharray: 4 4; }
+.curva-s .linha { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.curva-s .linha.s1 { stroke: var(--s1); } .curva-s .linha.s2 { stroke: var(--s2); } .curva-s .linha.s3 { stroke: var(--s3); }
+.curva-s .ponto { stroke: var(--cartao); stroke-width: 2; } .curva-s .ponto.s2 { fill: var(--s2); } .curva-s .ponto.s3 { fill: var(--s3); }
+.curva-s .rotulo-fim { fill: var(--texto); font-size: 12px; font-weight: 600; stroke: var(--cartao); stroke-width: 4px; paint-order: stroke; }
+.curva-s .alvo { fill: transparent; } .curva-s .alvo:hover { fill: color-mix(in srgb, var(--texto) 6%, transparent); }
+.legenda-grafico { display: flex; gap: 1.25rem; flex-wrap: wrap; font-size: .8rem; color: var(--suave); margin-bottom: .5rem; }
+.legenda-grafico i { display: inline-block; width: 1.25rem; height: 2px; vertical-align: middle; margin-right: .35rem; }
+.legenda-grafico .s1 { background: var(--s1); } .legenda-grafico .s2 { background: var(--s2); } .legenda-grafico .s3 { background: var(--s3); }
+.legenda-grafico .bac { border-top: 1px dashed var(--suave); height: 0; }
+.leitura { padding: .75rem 1rem; border-radius: .375rem; border: 1px solid var(--borda); background: var(--cartao); margin: 0 0 1rem; }
+.leitura.ok span, .chip.ok { color: var(--verde); } .leitura.atencao span, .chip.atencao { color: var(--ambar); }
+.leitura.critico span, .chip.critico, .chip.erro { color: var(--vermelho); }
+.chip { font-weight: 600; font-size: .8rem; }
+table.evm .num { text-align: right; }

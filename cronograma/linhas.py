@@ -30,11 +30,15 @@ class Linha:
 
 
 def ler_numero(v: str) -> float | None | str:
-    """Número em formato pt ("1.234,56") ou en ("1234.56"); "" → None; inválido → "invalido"."""
+    """Número em formato pt ("1.234,56", "1.000") ou en ("1234.56"); "" → None; inválido → "invalido"."""
     t = re.sub(r"\s", "", v or "")
     if not t:
         return None
-    normal = t.replace(".", "").replace(",", ".") if "," in t else t
+    # "1.000" e "1.234.567" (sem vírgula, grupos de 3) são milhares, como se escreve em português.
+    if "," in t or re.fullmatch(r"-?\d{1,3}(\.\d{3})+", t):
+        normal = t.replace(".", "").replace(",", ".")
+    else:
+        normal = t
     try:
         n = float(normal)
     except ValueError:

@@ -58,6 +58,10 @@ class Projeto(models.Model):
     calendario = models.ForeignKey("contas.Calendario", null=True, blank=True, on_delete=models.SET_NULL)
     estado = models.CharField(max_length=10, choices=EstadoProjeto.choices, default=EstadoProjeto.RASCUNHO)
     data_referencia = models.DateField(null=True, blank=True)
+    metodo_ev = models.CharField(
+        max_length=12, choices=[("AVANCO", "Por avanço validado (%)"), ("EV_INFORMADO", "EV informado")],
+        default="AVANCO",
+    )
     criado_em = models.DateTimeField(auto_now_add=True)
     atualizado_em = models.DateTimeField(auto_now=True)
 
