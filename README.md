@@ -3,50 +3,60 @@
 Aplicação web que transforma o template Excel *DigitalAgile Project Management* (23 abas) numa
 plataforma multiutilizador: TAP → cronograma → EAP → físico-financeiro → custos → EVM → painel e alertas.
 
-Stack: **Next.js 16** (App Router, Server Actions), **TypeScript**, **Tailwind CSS 4**,
-**PostgreSQL** (Supabase em produção) com **Prisma 7**, testes com **Vitest**.
+Stack: **Python 3.13** e **Django 6.1**, **PostgreSQL** (Supabase em produção), páginas renderizadas
+no servidor com **htmx** para a tabela do cronograma, **openpyxl** para importar o Excel e
+**pytest** nos testes.
 
 ## Começar
 
-Requisitos: Node 22+ e uma base PostgreSQL.
+Requisitos: Python 3.12+ e uma base PostgreSQL.
 
 ```bash
-cp .env.example .env        # ajuste DATABASE_URL
-npm install                 # também gera o cliente Prisma
-npm run db:migrate          # cria as tabelas
-npm run db:seed             # indicadores, moedas e organização demo
-npm run dev                 # http://localhost:3000
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env          # ajuste DATABASE_URL
+python manage.py migrate      # cria as tabelas e carrega indicadores e moedas
+python manage.py runserver    # http://localhost:8000
 ```
+
+Abra `/registar/` para criar a organização e o primeiro administrador.
 
 | Comando | O que faz |
 | --- | --- |
-| `npm test` | Testes do motor de cálculo |
-| `npm run typecheck` | Verificação de tipos |
-| `npm run lint` | ESLint |
-| `npm run build` | Build de produção |
-| `npm run db:deploy` | Aplica migrações em produção |
+| `pytest` | Testes (motor de cálculo, contas, projectos, cronograma e importação) |
+| `ruff check .` | Lint |
+| `python manage.py makemigrations` | Gera migrações depois de mudar os modelos |
+| `python manage.py collectstatic` | Prepara CSS e JS para produção |
+
+Em produção: `DJANGO_DEBUG=0`, `DJANGO_SECRET_KEY` longa e aleatória, `DJANGO_ALLOWED_HOSTS`,
+`DATABASE_URL` com `?sslmode=require` no Supabase, e `gunicorn plataforma.wsgi`.
 
 ## Estrutura
 
 ```
-prisma/
-  schema.prisma        modelo de dados do MVP (21 tabelas)
-  catalogo.ts          17 indicadores do Painel de Controle e moedas
-  seed.ts
-src/lib/calc/          motor de cálculo, sem dependências de BD
-  calendario.ts        dias úteis e feriados (substitui NETWORKDAYS)
-  cronograma.ts        hierarquia EDT, CPM (TI/II/TT/IT + defasagem), folga, resumos
-  fisicoFinanceiro.ts  distribuição mensal e curva S
-  evm.ts               PV/EV/AC, CV, SV, CPI, SPI, EAC, VAC, validação, leitura
-  indicadores.ts       situação OK / Atenção / Crítico
-src/app/projetos/      lista, criação e TAP
+calc/          motor de cálculo, sem base de dados (testado à parte)
+  calendario.py        dias úteis e feriados (substitui NETWORKDAYS)
+  cronograma.py        hierarquia EDT, CPM (TI/II/TT/IT + defasagem), folga, resumos
+  predecessoras.py     "2;3II+1;4TT-2" como no Excel e no MS Project
+  fisico_financeiro.py distribuição mensal e curva S
+  evm.py               PV/EV/AC, CV, SV, CPI, SPI, EAC, VAC, validação, leitura
+  indicadores.py       situação OK / Atenção / Crítico
+contas/        organização, utilizadores, login, convites e matriz de permissões
+projetos/      projectos, TAP, membros, indicadores, EVM, catálogo (17 indicadores, 5 moedas)
+cronograma/    atividades, dependências, colunas personalizadas, EAP, custos e linha de base
+  edicao.py            acrescentar, inserir, subtarefa, mudar nível e apagar linhas
+  servico.py           validar, calcular e gravar o cronograma
+  excel.py             importar a folha "02 Cronograma" do template
+  gantt.py             Gantt em SVG
+templates/     páginas (Django templates)
+static/        CSS e htmx
 ```
 
 ## Estado
 
-Primeira entrega: esqueleto, base de dados, motor de cálculo testado e ecrãs de projectos e TAP.
-Ainda **sem autenticação**: todas as acções usam a organização demo. Não publicar na internet antes
-da entrega de login e permissões.
+Feito: login e permissões por papel, organização e convites, membros do projecto, TAP, cronograma
+editável (linhas e colunas personalizadas, predecessoras como no Excel, cálculo de datas, folga e
+caminho crítico, Gantt) e importação do cronograma a partir do Excel.
 
-Próximas entregas do MVP: login e permissões, cronograma (tabela + Gantt), EAP e dicionário,
-custos e linha de base, controle EVM, painel com alertas por e-mail, dashboard, importação do Excel.
+Próximas entregas do MVP: EAP e dicionário, custos e linha de base, físico-financeiro, controle EVM,
+painel com alertas por e-mail, dashboard.

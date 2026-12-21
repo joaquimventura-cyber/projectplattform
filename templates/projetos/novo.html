@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<h1>Novo projecto</h1>
+<form method="post" class="cartao" novalidate>
+  {% csrf_token %}
+  <div class="grelha-form">
+    {% for campo in form %}{% include "_campo.html" %}{% endfor %}
+  </div>
+  <br><button class="primario" type="submit">Criar projecto</button>
+</form>
+{% endblock %}

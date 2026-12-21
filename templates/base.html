@@ -1,0 +1,32 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Gestão de Projectos{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'js/htmx.min.js' %}" defer></script>
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <header class="topo">
+    <nav>
+      <a class="marca" href="/">Gestão de Projectos</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'projetos:lista' %}">Projectos</a>
+        <span class="espaco"></span>
+        <a href="{% url 'organizacao' %}">Organização</a>
+        <span class="suave">{{ user.nome }} · {{ user.organizacao.nome }}</span>
+        <form method="post" action="{% url 'sair' %}">{% csrf_token %}<button class="ligacao" type="submit">Sair</button></form>
+      {% endif %}
+    </nav>
+  </header>
+  <main class="{% block classe_main %}{% endblock %}">
+    {% if messages %}
+      {% for m in messages %}
+        <p class="avisos {% if m.tags == 'error' %}erro{% else %}ok{% endif %}" role="status">{{ m }}</p>
+      {% endfor %}
+    {% endif %}
+    {% block conteudo %}{% endblock %}
+  </main>
+</body>
+</html>
