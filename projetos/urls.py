@@ -21,4 +21,5 @@ urlpatterns = [
     path("<uuid:projeto_id>/evm/", plan.evm, name="evm"),
     path("<uuid:projeto_id>/painel/", plan.painel, name="painel"),
     path("<uuid:projeto_id>/dashboard/", plan.dashboard, name="dashboard"),
+    path("<uuid:projeto_id>/exportar.xlsx", plan.exportar_excel, name="exportar_excel"),
 ]
