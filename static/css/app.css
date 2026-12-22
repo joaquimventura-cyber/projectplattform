@@ -79,7 +79,7 @@ ul.membros li:first-child { border-top: 0; }
 .barra .espaco { flex: 1; }
 .barra label.botao { display: inline-block; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.rolar { overflow-x: auto; }
+.rolar { overflow-x: auto; position: relative; } /* relative: o texto .sr-only das tabelas não alarga a página */
 table.crono { border-collapse: collapse; font-size: .85rem; min-width: 100%; }
 table.crono th { text-align: left; font-size: .7rem; text-transform: uppercase; letter-spacing: .03em; color: var(--suave); padding: .5rem .25rem; border-bottom: 2px solid var(--borda); white-space: nowrap; }
 table.crono th.pers { color: var(--acento); }
