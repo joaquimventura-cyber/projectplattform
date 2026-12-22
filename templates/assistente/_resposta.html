@@ -1,0 +1,6 @@
+<div class="corpo">{{ html }}</div>
+{% if fontes %}
+<div class="fontes"><strong>Fontes</strong>
+  <ol>{% for f in fontes %}<li><a href="{{ f.url }}" target="_blank" rel="noopener noreferrer">{{ f.titulo }}</a></li>{% endfor %}</ol>
+</div>
+{% endif %}

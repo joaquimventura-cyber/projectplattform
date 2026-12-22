@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}Assistente · Gestão de Projectos{% endblock %}
+{% block conteudo %}
+<div class="linha-topo">
+  <h1>Assistente de gestão de projectos</h1>
+  <div class="em-linha">
+    <a class="botao" href="{% url 'assistente:nova' %}">Nova conversa</a>
+    {% if conversa %}<form method="post" action="{% url 'assistente:apagar' conversa.id %}">{% csrf_token %}<button class="perigo" type="submit">Apagar conversa</button></form>{% endif %}
+  </div>
+</div>
+<p class="suave">Responde em português, pesquisa as novidades do PMI Angola e do PMI e indica as fontes.
+  O que escrever aqui é enviado ao serviço de IA (Claude, da Anthropic). Os dados dos seus projectos não são enviados.</p>
+{% if not ligado %}
+<p class="avisos alerta">O assistente ainda não está ligado. Feche a plataforma, faça duplo clique em
+  <strong>configurar_ia.bat</strong>, cole a chave do serviço de IA e abra a plataforma outra vez.</p>
+{% endif %}
+
+<div class="conversa" id="conversa" aria-live="polite">
+  {% for m in mensagens %}
+    <div class="fala {% if m.da_pessoa %}pessoa{% else %}agente{% endif %}">{% if m.da_pessoa %}{{ m.texto }}{% else %}{% include "assistente/_resposta.html" with html=m.html fontes=m.fontes %}{% endif %}</div>
+  {% endfor %}
+</div>
+
+{% if not conversa %}
+<div class="em-linha sugestoes" id="sugestoes">
+  {% for nome, pergunta in sugestoes %}<button type="button" data-pergunta="{{ pergunta }}"{% if not ligado %} disabled{% endif %}>{{ nome }}</button>{% endfor %}
+</div>
+{% endif %}
+
+<form class="cartao perguntar" id="perguntar" method="post" action="{% url 'assistente:perguntar' %}">
+  {% csrf_token %}
+  <input type="hidden" name="conversa" value="{{ conversa.id|default:'' }}">
+  <label class="sr-only" for="pergunta">Pergunta</label>
+  <textarea id="pergunta" name="pergunta" rows="3" maxlength="{{ max_pergunta }}" required
+            placeholder="Escreva a sua pergunta. Enter envia, Shift+Enter muda de linha."{% if not ligado %} disabled{% endif %}></textarea>
+  <div class="linha-topo">
+    <span class="suave" id="estado" role="status"></span>
+    <button class="primario" type="submit"{% if not ligado %} disabled{% endif %}>Perguntar</button>
+  </div>
+</form>
+
+{% if conversas %}
+<h2>Conversas anteriores</h2>
+<ul class="simples">
+  {% for c in conversas %}
+  <li><a href="{% url 'assistente:conversa' c.id %}"{% if c.id == conversa.id %} aria-current="page"{% endif %}>{{ c.titulo }}</a> <span class="suave">{{ c.atualizado_em|date:"d/m/Y H:i" }}</span></li>
+  {% endfor %}
+</ul>
+{% endif %}
+<script src="{% static 'js/assistente.js' %}" defer></script>
+{% endblock %}

@@ -39,6 +39,10 @@ Alertas por e-mail: defina `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL
 `DEFAULT_FROM_EMAIL` e `PLATAFORMA_URL` (ver `.env.example`) e agende `python manage.py enviar_alertas`
 uma vez por dia (cron, por exemplo `0 7 * * *`). Sem `EMAIL_HOST` os e-mails só aparecem no registo.
 
+Assistente de IA: defina `ANTHROPIC_API_KEY` (ou corra `python manage.py configurar_ia`); `IA_MODELO` muda o modelo.
+As respostas chegam aos poucos e podem demorar mais de um minuto: com gunicorn use `--threads 4 --timeout 180`.
+Só é enviado o que se escreve no assistente, nunca os dados dos projectos.
+
 ## Estrutura
 
 ```
@@ -60,6 +64,9 @@ cronograma/    atividades, dependências, colunas personalizadas, EAP, custos e 
   evm.py               medições EVM contra a linha de base e curva S
   painel.py            indicadores, metas, situação e envio dos alertas
   exportar.py          exportação do projecto para Excel, com as folhas do template
+assistente/    assistente de IA em gestão de projectos (Claude, com pesquisa na internet)
+  agente.py            instruções, pedido ao serviço de IA, fontes e erros
+  formatar.py          Markdown das respostas para HTML seguro
 templates/     páginas (Django templates)
 static/        CSS (cores no topo de app.css), modo nocturno (js/tema.js) e htmx
 ```

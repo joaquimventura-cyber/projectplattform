@@ -15,6 +15,7 @@
       <a class="marca" href="/">Gestão de Projectos</a>
       {% if user.is_authenticated %}
         <a href="{% url 'projetos:lista' %}">Projectos</a>
+        <a href="{% url 'assistente:nova' %}">Assistente</a>
       {% endif %}
       <span class="espaco"></span>
       {% if user.is_authenticated %}
