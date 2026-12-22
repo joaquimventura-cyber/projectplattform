@@ -1,6 +1,6 @@
 # Usar a plataforma no Windows
 
-Para usar num só computador, sem servidor nem internet. Os dados ficam no ficheiro `dados.sqlite3`
+Para usar num só computador, sem servidor. Só o assistente de IA precisa de internet. Os dados ficam no ficheiro `dados.sqlite3`
 dentro da pasta da plataforma.
 
 ## 1. Instalar o Python (uma vez)
@@ -24,6 +24,19 @@ Na pasta extraída, faça duplo clique em **`instalar.bat`**. Demora um ou dois 
 Faça duplo clique em **`iniciar.bat`**. O browser abre sozinho em http://127.0.0.1:8000 assim que a plataforma
 estiver pronta (alguns segundos). Se não abrir, veja se a janela preta mostra algum erro. Da primeira vez, carregue em
 **Criar conta**: fica como administrador da sua organização. Para desligar, feche a janela preta.
+
+## Ligar o assistente de IA (opcional)
+
+O assistente usa o Claude através da API, que é paga conforme o uso e tem conta própria na Claude Console.
+
+1. Entre em https://platform.claude.com e confirme que a conta tem saldo. O plano Pro do Claude não
+   inclui saldo para a API: carrega-se à parte. Nos planos Max, Ultra e Team há créditos
+   mensais incluídos: em claude.ai, **Settings → Billing → API credits → Link organization**.
+2. Em **Settings → API keys**, crie uma chave e copie-a. Não a envie a ninguém.
+3. Feche a plataforma, faça duplo clique em **`configurar_ia.bat`** e cole a chave.
+4. Abra a plataforma outra vez com `iniciar.bat` e carregue em **Assistente**, no topo.
+
+A chave fica só no ficheiro `.env` deste computador. As perguntas são enviadas à Anthropic; os dados dos projectos não.
 
 ## Cópias de segurança
 

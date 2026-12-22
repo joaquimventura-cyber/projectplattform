@@ -179,3 +179,17 @@ dl.factos dt { color: var(--suave); } dl.factos dd { margin: 0; font-variant-num
 ul.simples { list-style: none; padding: 0; margin: 0; font-size: .9rem; } ul.simples li { padding: .2rem 0; }
 .curva-s .ponto.s1 { fill: var(--s1); }
 .indicadores .chip span { color: inherit; font-size: inherit; }
+/* Assistente */
+.conversa { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem; }
+.fala { border: 1px solid var(--borda); border-radius: .75rem; padding: .75rem 1.1rem; max-width: 52rem; overflow-wrap: anywhere; }
+.fala.pessoa { align-self: flex-end; background: color-mix(in srgb, var(--acento) 12%, var(--cartao)); white-space: pre-wrap; max-width: 80%; }
+.fala.agente { align-self: flex-start; background: var(--cartao); }
+.fala.a-escrever { white-space: pre-wrap; }
+.fala .corpo > :first-child { margin-top: 0; } .fala .corpo > :last-child { margin-bottom: 0; }
+.fala h1, .fala h2, .fala h3 { font-size: 1.05rem; margin: 1rem 0 .4rem; }
+.fala table { border-collapse: collapse; font-size: .9rem; display: block; overflow-x: auto; }
+.fala th, .fala td { border: 1px solid var(--borda); padding: .35rem .6rem; text-align: left; } .fala th { background: var(--calc); }
+.fala pre { background: var(--calc); padding: .75rem; border-radius: .375rem; overflow-x: auto; }
+.fontes { border-top: 1px solid var(--borda); margin-top: .75rem; padding-top: .5rem; font-size: .85rem; } .fontes ol { margin: .25rem 0 0; padding-left: 1.5rem; }
+.sugestoes { margin-bottom: 1rem; } .sugestoes[hidden] { display: none; }
+.perguntar textarea { resize: vertical; margin-bottom: .75rem; }

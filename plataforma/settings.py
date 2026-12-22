@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "contas",
     "projetos",
     "cronograma",
+    "assistente",
 ]
 
 MIDDLEWARE = [
@@ -153,3 +154,7 @@ EMAIL_CONFIGURADO = bool(_EMAIL_HOST)
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Gestão de Projectos <alertas@localhost>")
 # Endereço público da plataforma, para as ligações nos e-mails (ex.: https://projectos.exemplo.com).
 PLATAFORMA_URL = os.environ.get("PLATAFORMA_URL", "http://localhost:8000").rstrip("/")
+
+# Assistente de IA (Claude). Sem chave, a página do assistente explica como o ligar.
+IA_CHAVE = os.environ.get("ANTHROPIC_API_KEY", "")
+IA_MODELO = os.environ.get("IA_MODELO", "") or "claude-opus-5-6"
