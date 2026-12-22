@@ -40,6 +40,10 @@ jobs:
         run: python manage.py migrate --noinput
       - name: Testes
         run: pytest
+      - name: Testes com SQLite (uso local no Windows)
+        run: pytest -p no:cacheprovider
+        env:
+          DATABASE_URL: sqlite:///ci.sqlite3
       - name: Ficheiros estáticos (produção)
         run: python manage.py collectstatic --noinput
         env:

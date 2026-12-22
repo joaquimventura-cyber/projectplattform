@@ -7,6 +7,9 @@ Stack: **Python 3.13** e **Django 6.1**, **PostgreSQL** (Supabase em produção)
 no servidor com **htmx** para a tabela do cronograma, **openpyxl** para importar o Excel e
 **pytest** nos testes.
 
+
+**Uso local no Windows:** ver [INSTALAR-WINDOWS.md](INSTALAR-WINDOWS.md) (Python + SQLite, sem PostgreSQL).
+
 ## Começar
 
 Requisitos: Python 3.12+ e uma base PostgreSQL.
