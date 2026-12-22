@@ -95,7 +95,7 @@
           {% if pode_editar %}
           <td><input class="w-edt" name="l-{{ i }}-edt" value="{{ l.edt }}" aria-label="EDT da tarefa {{ l.id_exibicao }}"></td>
           <td style="padding-left:{{ f.nivel_px }}px"><input class="w-nome" name="l-{{ i }}-nome" value="{{ l.nome }}" aria-label="Tarefa da tarefa {{ l.id_exibicao }}"></td>
-          <td><input class="w-num" name="l-{{ i }}-duracao_dias" value="{{ l.duracao_dias }}" inputmode="numeric" aria-label="Dur. (d) da tarefa {{ l.id_exibicao }}"></td>
+          <td><input class="w-num" name="l-{{ i }}-duracao_dias" value="{{ l.duracao_dias }}" inputmode="decimal" aria-label="Dur. (d) da tarefa {{ l.id_exibicao }}"></td>
           <td><input class="w-data" type="date" name="l-{{ i }}-inicio_minimo" value="{{ l.inicio_minimo }}" aria-label="Início mín. da tarefa {{ l.id_exibicao }}"></td>
           <td><input class="w-data" type="date" name="l-{{ i }}-termino_informado" value="{{ l.termino_informado }}" aria-label="Término inf. da tarefa {{ l.id_exibicao }}"></td>
           <td><input class="w-pred" name="l-{{ i }}-predecessoras" value="{{ l.predecessoras }}" aria-label="Predecessoras da tarefa {{ l.id_exibicao }}"></td>
@@ -126,7 +126,7 @@
           {% endif %}
           <td class="calc{% if estado.sujo %} velho{% endif %}">{{ c.inicio|date:"d/m/Y" }}</td>
           <td class="calc{% if estado.sujo %} velho{% endif %}">{{ c.termino|date:"d/m/Y" }}</td>
-          <td class="calc{% if estado.sujo %} velho{% endif %}">{% if c.duracao is not None %}{{ c.duracao }}{% endif %}</td>
+          <td class="calc{% if estado.sujo %} velho{% endif %}">{% if c.duracao is not None %}{{ c.duracao|floatformat:"-2" }}{% endif %}</td>
           <td class="calc{% if estado.sujo %} velho{% endif %}{% if c.critica %} folga0{% endif %}">{% if c.folga is not None %}{{ c.folga }}{% endif %}</td>
           {% if pode_editar %}
           <td class="accoes">

@@ -195,3 +195,19 @@ def test_gantt_usa_ponto_decimal(cliente_admin):
     r = post(cliente_admin, p, "guardar", BASE).content.decode()
     svg = r[r.index("<svg"):r.index("</svg>")]
     assert not re.search(r'(x|y|width|height|x1|x2)="[^"]*,', svg)
+
+
+def test_duracao_aceita_decimais(cliente_admin):
+    from decimal import Decimal
+
+    p = criar_projeto(cliente_admin)
+    linhas = [{"id_exibicao": "1", "edt": "1", "nome": "Meio dia", "duracao_dias": "2,5"}]
+    r = post(cliente_admin, p, "guardar", linhas).content.decode()
+    assert "Cronograma guardado." in r
+    a = p.atividades.get()
+    assert (a.duracao_dias, a.calc_duracao) == (Decimal("2.5"), Decimal("2.5"))
+    assert (a.calc_termino - a.calc_inicio).days == 2  # 2,5 dias ocupam 3 dias úteis
+    pagina = cliente_admin.get(f"/projetos/{p.id}/cronograma/").content.decode()
+    assert 'value="2.5"' in pagina and '<td class="calc">2,50</td>' in pagina
+    r = post(cliente_admin, p, "guardar", [{**linhas[0], "duracao_dias": "1,234"}]).content.decode()
+    assert "no máximo 2 casas decimais" in r

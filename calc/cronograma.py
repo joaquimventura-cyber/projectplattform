@@ -5,6 +5,7 @@ Uma atividade de duração d que começa no índice s termina no dia s + d − 1
 Um marco tem duração 0 e a sua data é a do dia s.
 """
 
+import math
 import re
 from collections import deque
 from dataclasses import dataclass, field
@@ -22,12 +23,16 @@ class DependenciaEntrada:
     defasagem_dias: int = 0
 
 
+def _inteiro_se_possivel(v: float) -> float | int:
+    return int(v) if v == int(v) else round(v, 2)
+
+
 @dataclass
 class AtividadeEntrada:
     id: int  # "Id" visível (coluna A do Excel)
     edt: str
     nome: str
-    duracao_dias: int | None = None
+    duracao_dias: float | None = None  # dias úteis; aceita fracções (2,5)
     inicio_minimo: date | None = None
     termino_informado: date | None = None
     marco: bool = False
@@ -45,7 +50,7 @@ class AtividadeCalculada:
     tipo: str  # RESUMO, ATIVIDADE ou MARCO
     inicio: date | None
     termino: date | None
-    duracao: int | None  # dias úteis
+    duracao: float | None  # dias úteis (a informada, que pode ter fracção)
     custo: float
     pct_concluido: float
     folga: int | None  # folga total em dias úteis (só atividades e marcos)
@@ -188,11 +193,14 @@ def calcular_cronograma(
     # ── Passagem para a frente ──
     es_: dict[int, int] = {}
     ef_: dict[int, int] = {}
-    dur: dict[int, int] = {}
+    dur: dict[int, int] = {}  # dias úteis ocupados no calendário (inteiro)
+    dur_informada: dict[int, float] = {}  # duração mostrada (pode ter fracção)
     for ident in ordem:
         a = folha_por_id[ident]
         es = inicio_minimo_herdado(normalizar_edt(a.edt))
-        duracao_base = 0 if a.marco else max(0, a.duracao_dias or 0)
+        # Uma duração com fracção ocupa o dia útil em que termina: 2,5 dias ocupam 3 dias do calendário.
+        duracao_real = 0.0 if a.marco else max(0.0, float(a.duracao_dias or 0))
+        duracao_base = math.ceil(round(duracao_real, 6))
         for d in chegadas.get(ident, []):
             p_es, p_ef = es_[d.de], ef_[d.de]
             lim = {
@@ -203,6 +211,7 @@ def calcular_cronograma(
             }[d.tipo]
             es = max(es, lim)
         duracao = duracao_base
+        informada = duracao_real
         if not a.marco and a.termino_informado:
             # O término informado prevalece sobre a duração.
             fim = eixo.indice(a.termino_informado)
@@ -210,10 +219,12 @@ def calcular_cronograma(
                 erros.append(ErroCronograma(ident, "Término informado anterior ao início calculado"))
             else:
                 duracao = fim - es + 1
+                informada = float(duracao)
         if not a.marco and duracao == 0 and not a.termino_informado:
             erros.append(ErroCronograma(ident, "Informe a duração ou o término"))
         es_[ident] = es
         dur[ident] = duracao
+        dur_informada[ident] = informada
         ef_[ident] = es + duracao
 
     # ── Passagem para trás (folga e caminho crítico) ──
@@ -267,7 +278,8 @@ def calcular_cronograma(
                 termino = eixo.data(es_[a.id] if dur[a.id] == 0 else ef_[a.id] - 1)
             r = AtividadeCalculada(
                 id=a.id, edt=edt, nivel=nivel, edt_pai=edt_pai(edt), tipo="MARCO" if a.marco else "ATIVIDADE",
-                inicio=eixo.data(es_[a.id]) if ok else None, termino=termino, duracao=dur[a.id] if ok else None,
+                inicio=eixo.data(es_[a.id]) if ok else None, termino=termino,
+                duracao=_inteiro_se_possivel(dur_informada[a.id]) if ok else None,
                 custo=a.custo or 0, pct_concluido=min(100, max(0, a.pct_concluido or 0)),
                 folga=folga, critica=folga == 0,
             )
