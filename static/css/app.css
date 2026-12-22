@@ -12,7 +12,7 @@
   --s1: #2563a8; --s2: #1f9d78; --s3: #c8692a;
   /* Gantt: cor clara = barra inteira, cor forte = parte concluída */
   --g-tarefa: #a5d3c5; --g-tarefa-feita: #1f7a63; --g-critica: #f3b0b0; --g-critica-feita: #c62828;
-  --g-resumo: #081c2d; --g-marco: #d98a0b;
+  --g-resumo: #081c2d; --g-marco: #b87005;
 }
 /* Modo nocturno: o atributo é posto por static/js/tema.js */
 :root[data-tema="escuro"] {
