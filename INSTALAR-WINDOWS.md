@@ -21,7 +21,8 @@ Na pasta extraída, faça duplo clique em **`instalar.bat`**. Demora um ou dois 
 
 ## 4. Abrir
 
-Faça duplo clique em **`iniciar.bat`**. O browser abre em http://127.0.0.1:8000. Da primeira vez, carregue em
+Faça duplo clique em **`iniciar.bat`**. O browser abre sozinho em http://127.0.0.1:8000 assim que a plataforma
+estiver pronta (alguns segundos). Se não abrir, veja se a janela preta mostra algum erro. Da primeira vez, carregue em
 **Criar conta**: fica como administrador da sua organização. Para desligar, feche a janela preta.
 
 ## Cópias de segurança
