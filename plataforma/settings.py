@@ -75,8 +75,13 @@ WSGI_APPLICATION = "plataforma.wsgi.application"
 
 def _base_de_dados(url: str) -> dict:
     u = urlparse(url)
+    if u.scheme == "sqlite":
+        # Uso local num só computador (ex.: Windows sem PostgreSQL): sqlite:///dados.sqlite3 fica na pasta do projecto.
+        caminho = unquote(url[len("sqlite:///"):]) or "dados.sqlite3"
+        return {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / caminho if not Path(caminho).is_absolute()
+                else Path(caminho)}
     if u.scheme not in ("postgres", "postgresql"):
-        raise RuntimeError("DATABASE_URL deve ser postgresql://utilizador:senha@servidor:5432/base")
+        raise RuntimeError("DATABASE_URL deve ser postgresql://utilizador:senha@servidor:5432/base ou sqlite:///ficheiro")
     return {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": u.path.lstrip("/"),

@@ -8,7 +8,7 @@ tabela é substituída; sem JavaScript a página inteira é recarregada.
 import re
 from dataclasses import dataclass, field
 
-from django.db import connection, transaction
+from django.db import transaction
 from django.db.models import Max
 from django.http import HttpResponseForbidden
 from django.shortcuts import render
@@ -21,7 +21,7 @@ from contas.permissoes import pode
 from . import edicao, gantt, servico
 from .excel import ler_ficheiro
 from .linhas import Linha, ler_do_formulario
-from .models import ColunaCronograma, TipoColuna
+from .models import Atividade, ColunaCronograma, TipoColuna
 
 OPERACOES = {
     "inserir": edicao.inserir_abaixo,
@@ -102,8 +102,10 @@ def _accao_coluna(projeto, acao: str, dados, linhas: list[Linha], estado: Estado
         with transaction.atomic():
             coluna.delete()
             # Remove o valor da coluna em todas as tarefas do projecto.
-            with connection.cursor() as cur:
-                cur.execute("UPDATE atividade SET extras = extras - %s WHERE projeto_id = %s", [cid, str(projeto.id)])
+            afetadas = list(Atividade.objects.filter(projeto=projeto, extras__has_key=cid).only("id", "extras"))
+            for a in afetadas:
+                a.extras.pop(cid, None)
+            Atividade.objects.bulk_update(afetadas, ["extras"])
         for l in linhas:
             l.extras.pop(cid, None)
     return linhas
