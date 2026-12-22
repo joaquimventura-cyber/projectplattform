@@ -61,7 +61,7 @@ cronograma/    atividades, dependências, colunas personalizadas, EAP, custos e 
   painel.py            indicadores, metas, situação e envio dos alertas
   exportar.py          exportação do projecto para Excel, com as folhas do template
 templates/     páginas (Django templates)
-static/        CSS e htmx
+static/        CSS (cores no topo de app.css), modo nocturno (js/tema.js) e htmx
 ```
 
 ## Estado

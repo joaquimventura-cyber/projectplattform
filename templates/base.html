@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}Gestão de Projectos{% endblock %}</title>
+  {# Sem defer: escolhe o modo antes de desenhar a página, para não piscar. #}
+  <script src="{% static 'js/tema.js' %}"></script>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <script src="{% static 'js/htmx.min.js' %}" defer></script>
 </head>
@@ -13,11 +15,14 @@
       <a class="marca" href="/">Gestão de Projectos</a>
       {% if user.is_authenticated %}
         <a href="{% url 'projetos:lista' %}">Projectos</a>
-        <span class="espaco"></span>
+      {% endif %}
+      <span class="espaco"></span>
+      {% if user.is_authenticated %}
         <a href="{% url 'organizacao' %}">Organização</a>
         <span class="suave">{{ user.nome }} · {{ user.organizacao.nome }}</span>
         <form method="post" action="{% url 'sair' %}">{% csrf_token %}<button class="ligacao" type="submit">Sair</button></form>
       {% endif %}
+      <button class="tema" type="button" data-alternar-tema hidden>Modo nocturno</button>
     </nav>
   </header>
   <main class="{% block classe_main %}{% endblock %}">
