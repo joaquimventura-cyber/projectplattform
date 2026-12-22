@@ -96,3 +96,13 @@ def test_outra_organizacao_nao_mexe(client, admin, criar_utilizador):
     outro_admin = criar_utilizador("z@b.test", PapelOrg.ADMIN)
     client.force_login(outro_admin)
     assert client.post(f"/organizacao/pessoas/{admin.id}/ativo/").status_code == 404
+
+
+def test_modo_nocturno_disponivel_com_e_sem_sessao(client, admin):
+    for pagina in ("/entrar/", "/projetos/"):
+        if pagina == "/projetos/":
+            client.force_login(admin)
+        html = client.get(pagina).content.decode()
+        assert "data-alternar-tema" in html
+        # O script tem de vir antes do CSS e sem defer, senão a página pisca ao abrir.
+        assert re.search(r'<script src="[^"]*js/tema\.js"></script>.*css/app\.css', html, re.S)

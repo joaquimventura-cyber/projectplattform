@@ -24,8 +24,8 @@ from .models import Dependencia
 
 TITULO = Font(bold=True, size=14)
 CABECALHO = Font(bold=True, color="FFFFFF")
-FUNDO_CABECALHO = PatternFill("solid", fgColor="1D4ED8")
-FUNDO_CALCULADO = PatternFill("solid", fgColor="F4F4F5")
+FUNDO_CABECALHO = PatternFill("solid", fgColor="1F7A63")
+FUNDO_CALCULADO = PatternFill("solid", fgColor="EDF0F3")
 MOEDA = "#,##0.00"
 PCT = "0.0%"
 DATA = "DD/MM/YYYY"
