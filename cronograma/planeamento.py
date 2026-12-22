@@ -260,10 +260,11 @@ def gravar_linha_base(projeto: Projeto, utilizador, motivo: str, aprovado_por: s
     """Fotografa o cronograma gravado (datas, custos, peso físico) e a distribuição mensal; passa a ser a activa."""
     atividades = atividades_ordenadas(projeto)
     folhas = [a for a in atividades if _folha(a)]
-    peso_total = sum(a.calc_duracao or 0 for a in folhas)
+    peso_total = sum(float(a.calc_duracao or 0) for a in folhas)
     calendario, _ = contexto_calculo(projeto)
     celulas, _ = distribuir_por_mes(
-        [ItemDistribuicao(k, a.calc_inicio, a.calc_termino, a.calc_duracao, float(a.calc_custo or 0))
+        [ItemDistribuicao(k, a.calc_inicio, a.calc_termino, None if a.calc_duracao is None else float(a.calc_duracao),
+                          float(a.calc_custo or 0))
          for k, a in enumerate(folhas)],
         calendario,
     )
@@ -282,7 +283,7 @@ def gravar_linha_base(projeto: Projeto, utilizador, motivo: str, aprovado_por: s
             LinhaBaseItem(
                 linha_base=lb, atividade=a, edt=a.edt, nome=a.nome, tipo=a.calc_tipo or "ATIVIDADE",
                 duracao=a.calc_duracao, inicio=a.calc_inicio, termino=a.calc_termino, custo=a.calc_custo,
-                peso_fisico=Decimal(str(round((a.calc_duracao or 0) / peso_total, 6))) if _folha(a) and peso_total else None,
+                peso_fisico=Decimal(str(round(float(a.calc_duracao or 0) / peso_total, 6))) if _folha(a) and peso_total else None,
             )
             for a in atividades
         ])

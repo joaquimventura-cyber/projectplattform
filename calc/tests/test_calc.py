@@ -69,6 +69,19 @@ class TestCronograma:
         A(5, "2", "Aprovação", marco=True, predecessoras=[dep(3)]),
     ]
 
+    def test_duracao_com_decimais(self):
+        r = calcular_cronograma([
+            A(1, "1", "Meio dia", duracao_dias=0.5),
+            A(2, "2", "Dois dias e meio", duracao_dias=2.5, predecessoras=[dep(1)]),
+            A(3, "3", "Depois", duracao_dias=1, predecessoras=[dep(2)]),
+        ], SEG)
+        assert r.erros == []
+        a = por_id(r)
+        assert (a[1].inicio, a[1].termino, a[1].duracao) == (D("2027-01-04"), D("2027-01-04"), 0.5)
+        # 2,5 dias ocupam 3 dias úteis do calendário; a sucessora começa no dia útil seguinte.
+        assert (a[2].inicio, a[2].termino, a[2].duracao) == (D("2027-01-05"), D("2027-01-07"), 2.5)
+        assert a[3].inicio == D("2027-01-08")
+
     def test_datas_resumo_marco_custo_e_caminho_critico(self):
         r = calcular_cronograma(self.base, SEG)
         assert r.erros == []

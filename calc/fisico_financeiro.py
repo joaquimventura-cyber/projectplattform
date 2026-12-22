@@ -11,7 +11,7 @@ class ItemDistribuicao:
     id: int
     inicio: date | None
     termino: date | None
-    duracao: int | None  # dias úteis; 0 = marco
+    duracao: float | None  # dias úteis; 0 = marco
     custo: float
 
 

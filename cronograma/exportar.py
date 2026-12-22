@@ -127,10 +127,10 @@ def _cronograma(wb: Workbook, projeto: Projeto) -> None:
                   (date.fromisoformat(v) if c.tipo == "DATA" and v and len(v) == 10 else v)
                   for c, v in zip(colunas, extras, strict=True)]
         _linha(ws, [
-            a.id_exibicao, len(a.edt.split(".")), a.edt, a.nome, a.duracao_dias, a.inicio_minimo, a.termino_informado,
+            a.id_exibicao, len(a.edt.split(".")), a.edt, a.nome, _num(a.duracao_dias), a.inicio_minimo, a.termino_informado,
             escrever_predecessoras(sorted(deps.get(a.id, []), key=lambda d: d.predecessora)), a.recursos,
             _num(a.calc_custo), "Sim" if a.marco else "Não", float(a.pct_concluido) / 100, *extras,
-            a.calc_inicio, a.calc_termino, a.calc_duracao, tipos.get(a.calc_tipo or "", ""), _num(a.custo_informado),
+            a.calc_inicio, a.calc_termino, _num(a.calc_duracao), tipos.get(a.calc_tipo or "", ""), _num(a.custo_informado),
         ], {6: DATA, 7: DATA, 10: MOEDA, 12: PCT, 13 + n: DATA, 14 + n: DATA, 17 + n: MOEDA,
             **{13 + k: DATA for k, c in enumerate(colunas) if c.tipo == "DATA"}})
 
