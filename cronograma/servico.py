@@ -33,7 +33,7 @@ BLOQUEANTES = re.compile(r"duplicado|Falta código EDT|EDT inválido|sem pai")
 class Calculado:
     inicio: date | None
     termino: date | None
-    duracao: int | None
+    duracao: float | None
     custo: float
     tipo: str
     folga: int | None
@@ -48,6 +48,14 @@ class Mensagem:
 
 def _iso(d: date | None) -> str:
     return d.isoformat() if d else ""
+
+
+def _decimal(v: float | None) -> Decimal | None:
+    return None if v is None else Decimal(str(round(v, 2)))
+
+
+def _inteiro(v: Decimal) -> float | int:
+    return int(v) if v == int(v) else float(v)
 
 
 def _num(v: Decimal | None) -> str:
@@ -81,14 +89,15 @@ def carregar(projeto: Projeto) -> tuple[list[Linha], dict[int, Calculado], list[
     for a in atividades:
         linhas.append(Linha(
             id=str(a.id), id_exibicao=a.id_exibicao, edt=a.edt, nome=a.nome,
-            duracao_dias="" if a.duracao_dias is None else str(a.duracao_dias),
+            duracao_dias=_num(a.duracao_dias),
             inicio_minimo=_iso(a.inicio_minimo), termino_informado=_iso(a.termino_informado),
             predecessoras=escrever_predecessoras(sorted(por_sucessora.get(a.id, []), key=lambda d: d.predecessora)),
             recursos=a.recursos, custo=_num(a.custo_informado), marco=a.marco, pct_concluido=_num(a.pct_concluido),
             extras=dict(a.extras or {}),
         ))
         calc[a.id_exibicao] = Calculado(
-            inicio=a.calc_inicio, termino=a.calc_termino, duracao=a.calc_duracao,
+            inicio=a.calc_inicio, termino=a.calc_termino,
+            duracao=None if a.calc_duracao is None else _inteiro(a.calc_duracao),
             custo=float(a.calc_custo or 0), tipo=a.calc_tipo or "ATIVIDADE", folga=a.calc_folga,
             critica=a.calc_folga == 0 and a.calc_tipo != "RESUMO",
         )
@@ -116,8 +125,10 @@ def guardar(projeto: Projeto, linhas: list[Linha]) -> tuple[bool, list[Mensagem]
             e("ID da tarefa duplicado")
         vistos.add(l.id_exibicao)
         duracao = ler_numero(l.duracao_dias)
-        if duracao == "invalido" or (duracao is not None and (duracao < 0 or duracao != int(duracao))):
-            e("Duração deve ser um número inteiro de dias úteis")
+        if duracao == "invalido" or (duracao is not None and (duracao < 0 or duracao > 99999)):
+            e("Duração deve ser um número de dias úteis >= 0 (pode ter decimais, ex.: 2,5)")
+        elif isinstance(duracao, float) and round(duracao, 2) != duracao:
+            e("Duração: use no máximo 2 casas decimais")
         custo = ler_numero(l.custo)
         if custo == "invalido" or (custo is not None and custo < 0):
             e("Informe custo numérico >= 0")
@@ -150,7 +161,7 @@ def guardar(projeto: Projeto, linhas: list[Linha]) -> tuple[bool, list[Mensagem]
             e(preds.erro)
         entrada.append(AtividadeEntrada(
             id=l.id_exibicao, edt=l.edt, nome=l.nome,
-            duracao_dias=int(duracao) if isinstance(duracao, float) and duracao >= 0 else None,
+            duracao_dias=duracao if isinstance(duracao, float) and duracao >= 0 else None,
             inicio_minimo=datas["inicio_minimo"], termino_informado=datas["termino_informado"], marco=l.marco,
             pct_concluido=pct if isinstance(pct, float) else 0,
             custo=custo if isinstance(custo, float) else None,
@@ -181,13 +192,13 @@ def guardar(projeto: Projeto, linhas: list[Linha]) -> tuple[bool, list[Mensagem]
             c = calc_por_id[l.id_exibicao]
             dados = {
                 "id_exibicao": l.id_exibicao, "edt": normalizar_edt(l.edt), "nome": l.nome, "ordem": ordem,
-                "duracao_dias": ent.duracao_dias, "inicio_minimo": ent.inicio_minimo,
+                "duracao_dias": _decimal(ent.duracao_dias), "inicio_minimo": ent.inicio_minimo,
                 "termino_informado": ent.termino_informado, "marco": l.marco,
                 "pct_concluido": Decimal(str(round(ent.pct_concluido or 0, 2))),
                 "custo_informado": None if c.tipo == "RESUMO" or ent.custo is None else Decimal(str(ent.custo)),
                 "recursos": l.recursos,
                 "extras": {k: v for k, v in l.extras.items() if v and k in colunas},
-                "calc_inicio": c.inicio, "calc_termino": c.termino, "calc_duracao": c.duracao,
+                "calc_inicio": c.inicio, "calc_termino": c.termino, "calc_duracao": _decimal(c.duracao),
                 "calc_custo": Decimal(str(round(c.custo, 4))), "calc_tipo": c.tipo, "calc_folga": c.folga,
             }
             if l.id in existentes:

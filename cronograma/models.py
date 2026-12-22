@@ -26,7 +26,7 @@ class Atividade(models.Model):
     nome = models.CharField(max_length=300)
     pai = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="filhas")
     ordem = models.PositiveIntegerField(default=0)
-    duracao_dias = models.PositiveIntegerField(null=True, blank=True)
+    duracao_dias = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
     inicio_minimo = models.DateField(null=True, blank=True)
     termino_informado = models.DateField(null=True, blank=True)
     marco = models.BooleanField(default=False)
@@ -36,7 +36,7 @@ class Atividade(models.Model):
     extras = models.JSONField(default=dict, blank=True)  # valores das colunas personalizadas, por id da coluna
     calc_inicio = models.DateField(null=True, blank=True)
     calc_termino = models.DateField(null=True, blank=True)
-    calc_duracao = models.IntegerField(null=True, blank=True)
+    calc_duracao = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
     calc_custo = models.DecimalField(max_digits=19, decimal_places=4, null=True, blank=True)
     calc_tipo = models.CharField(max_length=10, choices=TipoAtividade.choices, null=True, blank=True)  # noqa: DJ001 - nulo = por calcular
     calc_folga = models.IntegerField(null=True, blank=True)
@@ -149,7 +149,7 @@ class LinhaBaseItem(models.Model):
     edt = models.CharField(max_length=50, default="")
     nome = models.CharField(max_length=300, default="")
     tipo = models.CharField(max_length=10, choices=TipoAtividade.choices, default=TipoAtividade.ATIVIDADE)
-    duracao = models.IntegerField(null=True, blank=True)
+    duracao = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
     inicio = models.DateField(null=True, blank=True)
     termino = models.DateField(null=True, blank=True)
     custo = models.DecimalField(max_digits=19, decimal_places=4, null=True, blank=True)
