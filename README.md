@@ -56,6 +56,7 @@ cronograma/    atividades, dependências, colunas personalizadas, EAP, custos e 
   planeamento.py       EAP, dicionário, orçamento e linha de base
   evm.py               medições EVM contra a linha de base e curva S
   painel.py            indicadores, metas, situação e envio dos alertas
+  exportar.py          exportação do projecto para Excel, com as folhas do template
 templates/     páginas (Django templates)
 static/        CSS e htmx
 ```
@@ -65,6 +66,10 @@ static/        CSS e htmx
 Feito: login e permissões por papel, organização e convites, membros do projecto, TAP, cronograma
 editável (linhas e colunas personalizadas, predecessoras como no Excel, cálculo de datas, folga e
 caminho crítico, Gantt) com importação do Excel, EAP e dicionário, orçamento, linha de base,
-controlo EVM e painel de controlo com alertas por e-mail.
+controlo EVM, painel de controlo com alertas por e-mail, dashboard e exportação para Excel.
 
-Próxima entrega do MVP: dashboard. Fase 2: ágil (Scrum/Kanban), riscos, marcos, encerramento, portfólio.
+A exportação (botão "Exportar Excel" nas abas do projecto) gera um .xlsx com as folhas do template: TAP,
+painel, cronograma, EAP e dicionário, linha de base, físico-financeiro, custos e controlo EVM. As folhas
+"02 Cronograma", "02d Dicionário EAP" e "03 Custos" voltam a ser importadas sem alterações.
+
+Fase 2: ágil (Scrum/Kanban), riscos, marcos, encerramento, portfólio.

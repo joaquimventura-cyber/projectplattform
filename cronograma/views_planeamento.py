@@ -4,9 +4,10 @@ import re
 
 from django.conf import settings
 from django.contrib import messages
-from django.http import Http404, HttpResponseForbidden
+from django.http import Http404, HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from contas.acesso import projeto_com_permissao
@@ -17,6 +18,7 @@ from . import evm as evm_servico
 from . import painel as painel_servico
 from . import planeamento
 from .excel_planeamento import ler_custos, ler_dicionario
+from .exportar import exportar
 from .models import Atividade, LinhaBase
 from .planeamento import LinhaOrcamento
 
@@ -303,3 +305,12 @@ def dashboard(request, projeto_id):
             "criticas": sum(1 for a in folhas if a.calc_folga == 0),
         }
     return render(request, "cronograma/dashboard.html", ctx)
+
+
+def exportar_excel(request, projeto_id):
+    projeto, _ = projeto_com_permissao(request.user, projeto_id, "ver_projeto")
+    nome = re.sub(r"[^\w\- ]+", "", projeto.nome, flags=re.UNICODE).strip().replace(" ", "_")[:60] or "projecto"
+    resposta = HttpResponse(exportar(projeto),
+                            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    resposta["Content-Disposition"] = f'attachment; filename="{nome}_{timezone.localdate():%Y-%m-%d}.xlsx"'
+    return resposta

@@ -91,6 +91,7 @@ table.crono .accoes button.perigo { color: var(--vermelho); }
 .abas { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 1px solid var(--borda); margin: .5rem 0 1rem; }
 .abas a { padding: .45rem .8rem; border-radius: .375rem .375rem 0 0; color: var(--suave); font-size: .9rem; border: 1px solid transparent; border-bottom: 0; margin-bottom: -1px; }
 .abas a[aria-current="page"] { color: var(--texto); background: var(--cartao); border-color: var(--borda); font-weight: 600; }
+.abas a.exportar { margin-left: auto; color: var(--azul); font-weight: 600; }
 /* Cartões de indicadores */
 .indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
 .indicadores > div { background: var(--cartao); border: 1px solid var(--borda); border-radius: .5rem; padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: .15rem; }

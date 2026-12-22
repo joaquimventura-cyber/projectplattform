@@ -7,4 +7,5 @@
   <a href="{% url 'projetos:custos' projeto.id %}"{% if aba == "custos" %} aria-current="page"{% endif %}>03 · Custos</a>
   <a href="{% url 'projetos:linha_base' projeto.id %}"{% if aba == "linha_base" %} aria-current="page"{% endif %}>Linha de base</a>
   <a href="{% url 'projetos:evm' projeto.id %}"{% if aba == "evm" %} aria-current="page"{% endif %}>07 · Controlo EVM</a>
+  <a class="exportar" href="{% url 'projetos:exportar_excel' projeto.id %}" download title="Descarregar o projecto em Excel, com as folhas do template">⬇ Exportar Excel</a>
 </nav>
