@@ -3,7 +3,7 @@
 {% block classe_main %}largo{% endblock %}
 {% block conteudo %}
 <header>
-  <p class="suave"><a href="{% url 'projetos:detalhe' projeto.id %}">{{ projeto.nome }}</a></p>
+  <p class="suave"><a href="{% url 'projetos:dashboard' projeto.id %}">{{ projeto.nome }}</a></p>
   {% include "projetos/_abas.html" %}
   <h1>Painel de controlo e alertas</h1>
   <p class="suave">Metodologia {{ projeto.get_metodologia_display|lower }} · data de referência {{ hoje|date:"d/m/Y" }}. Os indicadores críticos com alerta activo são enviados por e-mail uma vez por dia aos destinatários escolhidos.</p>

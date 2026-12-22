@@ -1,0 +1,26 @@
+    <div class="legenda-grafico" aria-hidden="true">
+      <span><i class="s1"></i>PV planeado</span><span><i class="s2"></i>EV realizado</span><span><i class="s3"></i>AC custo real</span><span><i class="bac"></i>BAC</span>
+    </div>
+    <div class="rolar">
+    <svg class="curva-s" viewBox="0 0 {{ grafico.largura }} {{ grafico.altura }}" role="img" aria-label="Curva S acumulada: valor planeado, valor agregado e custo real por mês">
+      {% for g in grafico.grelha %}
+        <line x1="{{ grafico.esq }}" x2="{{ grafico.dir }}" y1="{{ g.y }}" y2="{{ g.y }}" class="grelha"/>
+        <text x="{{ grafico.esq|add:'-6' }}" y="{{ g.y }}" dy="4" text-anchor="end" class="eixo">{{ g.rotulo }}</text>
+      {% endfor %}
+      {% for r in grafico.rotulos_x %}<text x="{{ r.x }}" y="{{ grafico.rotulo_x_y }}" text-anchor="middle" class="eixo">{{ r.texto }}</text>{% endfor %}
+      <line x1="{{ grafico.esq }}" x2="{{ grafico.dir }}" y1="{{ grafico.bac_y }}" y2="{{ grafico.bac_y }}" class="bac"/>
+      <polyline points="{{ grafico.pv }}" class="linha s1"/>
+      {% if grafico.ev %}<polyline points="{{ grafico.ev }}" class="linha s2"/>{% endif %}
+      {% if grafico.ac %}<polyline points="{{ grafico.ac }}" class="linha s3"/>{% endif %}
+      {% for p in grafico.pontos_ev %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="4" class="ponto s2"/>{% endfor %}
+      {% for p in grafico.pontos_ac %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="4" class="ponto s3"/>{% endfor %}
+      {% for r in grafico.rotulos %}<text x="{{ r.x }}" y="{{ r.y }}" class="rotulo-fim">{{ r.nome }}</text>{% endfor %}
+      {% for c in grafico.colunas %}
+        <rect x="{{ c.x }}" y="0" width="{{ c.largura }}" height="{{ grafico.base }}" class="alvo"><title>{{ c.p.mes|date:"m/Y" }} (período {{ c.p.numero }})
+PV {{ c.p.pv|floatformat:"2g" }}{% if c.p.calc.valido %}
+EV {{ c.p.calc.ev|floatformat:"2g" }}
+AC {{ c.p.calc.ac|floatformat:"2g" }}
+CPI {% if c.p.calc.cpi is not None %}{{ c.p.calc.cpi|floatformat:2 }}{% else %}n.a.{% endif %} · SPI {% if c.p.calc.spi is not None %}{{ c.p.calc.spi|floatformat:2 }}{% else %}n.a.{% endif %}{% endif %}</title></rect>
+      {% endfor %}
+    </svg>
+    </div>

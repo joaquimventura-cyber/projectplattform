@@ -3,7 +3,7 @@
 {% block classe_main %}largo{% endblock %}
 {% block conteudo %}
 <header>
-  <p class="suave"><a href="{% url 'projetos:detalhe' projeto.id %}">{{ projeto.nome }}</a></p>
+  <p class="suave"><a href="{% url 'projetos:dashboard' projeto.id %}">{{ projeto.nome }}</a></p>
   {% include "projetos/_abas.html" %}
   <h1>03 · Orçamento</h1>
   <p class="suave">Registe os custos em {{ projeto.moeda_projeto }} por código EAP. A reserva, o total e o valor em {{ projeto.moeda_reporte }} são calculados. Não duplique custos de tarefas-resumo.</p>

@@ -1,0 +1,20 @@
+<div class="legenda-grafico" aria-hidden="true"><span><i class="s1"></i>CPI (custo)</span><span><i class="s2"></i>SPI (prazo)</span><span><i class="bac"></i>1,00 = no plano</span></div>
+<div class="rolar">
+<svg class="curva-s" viewBox="0 0 {{ indices.largura }} {{ indices.altura }}" role="img" aria-label="CPI e SPI por mês; acima de 1 é favorável">
+  {% for g in indices.grelha %}
+    <line x1="{{ indices.esq }}" x2="{{ indices.dir }}" y1="{{ g.y }}" y2="{{ g.y }}" class="grelha"/>
+    <text x="{{ indices.esq|add:'-6' }}" y="{{ g.y }}" dy="4" text-anchor="end" class="eixo">{{ g.rotulo }}</text>
+  {% endfor %}
+  {% for r in indices.rotulos_x %}<text x="{{ r.x }}" y="{{ indices.rotulo_x_y }}" text-anchor="middle" class="eixo">{{ r.texto }}</text>{% endfor %}
+  <line x1="{{ indices.esq }}" x2="{{ indices.dir }}" y1="{{ indices.um }}" y2="{{ indices.um }}" class="bac"/>
+  {% if indices.cpi %}<polyline points="{{ indices.cpi }}" class="linha s1"/>{% endif %}
+  {% if indices.spi %}<polyline points="{{ indices.spi }}" class="linha s2"/>{% endif %}
+  {% for p in indices.pontos_cpi %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="4" class="ponto s1"/>{% endfor %}
+  {% for p in indices.pontos_spi %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="4" class="ponto s2"/>{% endfor %}
+  {% for r in indices.rotulos %}<text x="{{ r.x }}" y="{{ r.y }}" class="rotulo-fim">{{ r.nome }}</text>{% endfor %}
+  {% for c in indices.colunas %}{% if c.p.calc.valido %}
+    <rect x="{{ c.x }}" y="0" width="{{ c.largura }}" height="{{ indices.base }}" class="alvo"><title>{{ c.p.mes|date:"m/Y" }} (período {{ c.p.numero }})
+CPI {% if c.p.calc.cpi is not None %}{{ c.p.calc.cpi|floatformat:2 }}{% else %}n.a.{% endif %} · SPI {% if c.p.calc.spi is not None %}{{ c.p.calc.spi|floatformat:2 }}{% else %}n.a.{% endif %}</title></rect>
+  {% endif %}{% endfor %}
+</svg>
+</div>

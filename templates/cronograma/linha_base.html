@@ -3,7 +3,7 @@
 {% block classe_main %}largo{% endblock %}
 {% block conteudo %}
 <header>
-  <p class="suave"><a href="{% url 'projetos:detalhe' projeto.id %}">{{ projeto.nome }}</a></p>
+  <p class="suave"><a href="{% url 'projetos:dashboard' projeto.id %}">{{ projeto.nome }}</a></p>
   {% include "projetos/_abas.html" %}
   <h1>Linha de base</h1>
   <p class="suave">A linha de base é uma fotografia aprovada do cronograma (datas, custos e peso físico de cada tarefa) e da distribuição mensal. Serve de referência para medir desvios e, mais tarde, o EVM.</p>

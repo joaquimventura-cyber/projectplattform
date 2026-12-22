@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block titulo %}Dashboard · {{ projeto.nome }}{% endblock %}
+{% block classe_main %}largo{% endblock %}
+{% block conteudo %}
+<header>
+  {% include "projetos/_abas.html" %}
+  <h1>{{ projeto.nome }}</h1>
+  <p class="suave">Metodologia {{ projeto.get_metodologia_display|lower }} · moeda {{ projeto.moeda_projeto }} · data de referência {{ hoje|date:"d/m/Y" }}{% if lb %} · linha de base v{{ lb.versao }}{% endif %}</p>
+</header>
+
+{% if disparados %}
+  <p class="leitura critico" role="status"><span aria-hidden="true">▲</span> <strong>{{ disparados|length }} alerta(s) crítico(s):</strong>
+    {% for l in disparados %}{{ l.indicador.nome }}{% if not forloop.last %}; {% endif %}{% endfor %} — <a href="{% url 'projetos:painel' projeto.id %}">ver o painel</a></p>
+{% else %}
+  <p class="leitura ok" role="status"><span aria-hidden="true">●</span> Nenhum alerta crítico.</p>
+{% endif %}
+
+<section class="indicadores principais">
+  {% for l in principais %}
+  <div>
+    <span>{{ l.indicador.nome }}</span>
+    <strong>{{ l.valor_txt }}</strong>
+    <small>Meta {% if l.indicador.sentido == "MAIOR_MELHOR" %}↑{% else %}↓{% endif %} {{ l.meta_txt }}</small>
+    <small>{% if l.classe %}<span class="chip {{ l.classe }}"><span aria-hidden="true">{% if l.classe == "ok" %}●{% elif l.classe == "critico" %}▲{% else %}■{% endif %}</span> {{ l.situacao }}</span>{% else %}<span class="suave">{{ l.situacao }}</span>{% endif %}</small>
+    <small class="suave">{{ l.nota|default:l.indicador.descricao }}</small>
+  </div>
+  {% endfor %}
+</section>
+
+{% if agil %}
+  <section class="cartao"><p class="suave">Os indicadores e gráficos ágeis (velocidade, burndown, throughput) chegam com o módulo Scrum/Kanban da fase 2.</p></section>
+{% endif %}
+
+<div class="duas-colunas">
+  <section class="cartao">
+    <h2>Tendência: PV, EV e AC acumulados</h2>
+    {% if grafico %}{% include "cronograma/_curva_s.html" %}
+    {% elif lb %}<p class="suave">Sem meses na linha de base.</p>
+    {% else %}<p class="suave">Grave a <a href="{% url 'projetos:linha_base' projeto.id %}">linha de base</a> para ver o planeado.</p>{% endif %}
+  </section>
+  <section class="cartao">
+    <h2>Eficiência: CPI e SPI por mês</h2>
+    {% if indices %}{% include "cronograma/_curva_indices.html" %}
+    {% else %}<p class="suave">Aparece depois da primeira medição válida no <a href="{% url 'projetos:evm' projeto.id %}">controlo EVM</a>.</p>{% endif %}
+  </section>
+</div>
+
+<div class="duas-colunas">
+  <section class="cartao">
+    <h2>Cronograma</h2>
+    {% if cronograma %}
+    <dl class="factos">
+      <dt>Início</dt><dd>{{ cronograma.inicio|date:"d/m/Y" }}</dd>
+      <dt>Término previsto</dt><dd>{{ cronograma.termino|date:"d/m/Y" }}{% if projeto.termo_abertura.data_entrega_comprometida %} <span class="suave">(comprometido {{ projeto.termo_abertura.data_entrega_comprometida|date:"d/m/Y" }})</span>{% endif %}</dd>
+      <dt>Tarefas concluídas</dt><dd>{{ cronograma.concluidas }} de {{ cronograma.tarefas }}</dd>
+      <dt>No caminho crítico</dt><dd>{{ cronograma.criticas }}</dd>
+    </dl>
+    {% else %}<p class="suave">O <a href="{% url 'projetos:cronograma' projeto.id %}">cronograma</a> ainda não tem tarefas.</p>{% endif %}
+  </section>
+  <section class="cartao">
+    <h2>Último período EVM</h2>
+    {% if ultimo %}
+    <dl class="factos">
+      <dt>Período</dt><dd>{{ ultimo.periodo }}</dd>
+      <dt>PV · EV · AC</dt><dd>{{ ultimo.pv|floatformat:"2g" }} · {{ ultimo.ev|floatformat:"2g" }} · {{ ultimo.ac|floatformat:"2g" }}</dd>
+      <dt>EAC · VAC</dt><dd>{% if ultimo.eac is not None %}{{ ultimo.eac|floatformat:"2g" }} · {{ ultimo.vac|floatformat:"2g" }}{% else %}n.a.{% endif %}</dd>
+      <dt>Leitura</dt><dd><span class="chip {{ ultimo.situacao }}">{{ ultimo.leitura }}</span> {{ ultimo.acao_sugerida }}</dd>
+    </dl>
+    {% else %}<p class="suave">Sem medições válidas.</p>{% endif %}
+    {% if outros %}
+    <h3 style="font-size:.9rem;margin-top:1rem">Outros indicadores</h3>
+    <ul class="simples">{% for l in outros %}<li>{{ l.indicador.nome }}: <strong>{{ l.valor_txt }}</strong> <span class="chip {{ l.classe }}">{{ l.situacao }}</span></li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+</div>
+<p class="suave" style="font-size:.75rem">Os indicadores principais mudam com a metodologia do projecto. Metas, limites e alertas configuram-se no <a href="{% url 'projetos:painel' projeto.id %}">painel</a>.</p>
+{% endblock %}

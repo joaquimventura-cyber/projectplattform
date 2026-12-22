@@ -11,7 +11,7 @@
     <tbody>
     {% for p in projetos %}
       <tr>
-        <td><a href="{% url 'projetos:detalhe' p.id %}"><strong>{{ p.nome }}</strong></a></td>
+        <td><a href="{% url 'projetos:dashboard' p.id %}"><strong>{{ p.nome }}</strong></a></td>
         <td>{{ p.get_metodologia_display }}</td>
         <td>{{ p.termo_abertura.gerente|default:"—" }}</td>
         <td>{{ p.moeda_projeto }} → {{ p.moeda_reporte }}</td>
